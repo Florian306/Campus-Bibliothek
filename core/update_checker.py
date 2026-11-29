@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.7"
+CURRENT_VERSION = "2.6.8"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.8",
+        "date": "Aktuell",
+        "title": "Fix: Metadaten-Bearbeiten-Dialog im Katalog",
+        "notes": "• Behebt einen Fehler in 'Titel, Autor & Fachbereich bearbeiten...', sodass sich der Bearbeiten-Dialog im Katalog sofort öffnet",
+    },
     {
         "version": "2.6.7",
         "date": "Aktuell",

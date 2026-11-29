@@ -1253,7 +1253,8 @@ class CatalogView(QWidget):
         inp_author = QLineEdit(book.get("author") or "")
         cmb_cat = QComboBox()
         cmb_cat.setEditable(True)
-        cats = list(dict.fromkeys(STANDARD_CATEGORIES + [c for c in self.category_counts.keys() if c != "Alle"]))
+        extra_cats = list(getattr(self, "category_counts", {}).keys())
+        cats = list(dict.fromkeys(STANDARD_CATEGORIES + [c for c in extra_cats if c != "Alle"]))
         cmb_cat.addItems(cats)
         curr_cat = (book.get("categories_str") or book.get("category") or "").split(",")[0].strip()
         if curr_cat:
