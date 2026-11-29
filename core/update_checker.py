@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.8"
+CURRENT_VERSION = "2.6.9"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.9",
+        "date": "Aktuell",
+        "title": "Volltext-Suche Performance & Design: Asynchrone Suche & aufgeräumte Akkordeons",
+        "notes": "• Asynchrone FTS5-Suche im Hintergrund-Thread für flüssiges Tippen ohne UI-Ruckler\n• Schnellerer Ergebnis-Aufbau: Nur das erste Buch startet aufgeklappt, alle weiteren lassen sich einzeln oder über 'Alle aufklappen' öffnen",
+    },
     {
         "version": "2.6.8",
         "date": "Aktuell",

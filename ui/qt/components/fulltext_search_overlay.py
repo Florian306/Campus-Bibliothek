@@ -27,6 +27,21 @@ from core.fulltext_search import search_fulltext, get_fts_index_stats
 from core.cover_manager import get_book_cover_blob
 
 
+class _FullTextSearchWorker(QThread):
+    """Runs FTS5 fulltext query off the UI thread."""
+
+    results_ready = Signal(int, str, list)  # (request_id, query, matches)
+
+    def __init__(self, request_id: int, query: str, parent=None):
+        super().__init__(parent)
+        self.request_id = request_id
+        self.query = query
+
+    def run(self) -> None:
+        matches = search_fulltext(self.query, limit=120)
+        self.results_ready.emit(self.request_id, self.query, matches)
+
+
 class HitSnippetRow(QFrame):
     """Single page match row with quick jump button, page badge, and preview selector."""
 
@@ -626,6 +641,8 @@ class FullTextSearchOverlay(QWidget):
         self._accordions: List[BookGroupAccordionItem] = []
         self._all_expanded = True
         self._last_query = ""
+        self._search_req_id = 0
+        self._search_worker: Optional[_FullTextSearchWorker] = None
         self.setFocusPolicy(Qt.StrongFocus)
         self._build_ui()
 
@@ -723,26 +740,40 @@ class FullTextSearchOverlay(QWidget):
         main_layout.addWidget(self.splitter, stretch=1)
 
     def perform_search(self, query: str) -> None:
-        """Executes full-text query, groups hits by book and renders interactive accordion cards."""
+        """Executes full-text query asynchronously and renders grouped accordion cards."""
         self._last_query = query.strip()
+        self._search_req_id += 1
+        req_id = self._search_req_id
+
+        clean_q = self._last_query
+        if not clean_q or len(clean_q) < 2:
+            self._clear_results()
+            self.lbl_hits.setText("Suchbegriff eingeben...")
+            return
+
+        self.lbl_hits.setText("Suche...")
+        worker = _FullTextSearchWorker(req_id, clean_q, self)
+        worker.results_ready.connect(self._on_search_results)
+        worker.finished.connect(worker.deleteLater)
+        self._search_worker = worker
+        worker.start()
+
+    def _clear_results(self) -> None:
         self._active_row = None
         self._all_rows.clear()
         self._accordions.clear()
-        self._all_expanded = True
-        self.btn_toggle_all.setText("Alle zuklappen")
-
         while self.results_layout.count() > 0:
             item = self.results_layout.takeAt(0)
             w = item.widget()
             if w:
                 w.deleteLater()
 
-        clean_q = self._last_query
-        if not clean_q or len(clean_q) < 2:
-            self.lbl_hits.setText("Suchbegriff eingeben...")
+    def _on_search_results(self, req_id: int, clean_q: str, matches: list) -> None:
+        if req_id != self._search_req_id:
             return
-
-        matches = search_fulltext(clean_q, limit=120)
+        self._clear_results()
+        self._all_expanded = False
+        self.btn_toggle_all.setText("Alle aufklappen")
         self.lbl_hits.setText(f"{len(matches)} Fundstellen")
 
         if not matches:
@@ -771,25 +802,30 @@ class FullTextSearchOverlay(QWidget):
 
         first_row_widget = None
         first_hit = None
+        self.results_container.setUpdatesEnabled(False)
+        try:
+            for idx, b_info in enumerate(grouped.values()):
+                # Sort hits chronologically by page number within each book
+                b_info["hits"].sort(key=lambda h: int(h.get("page_number") or 1))
+                accordion = BookGroupAccordionItem(
+                    b_info["title"],
+                    b_info["book_data"],
+                    b_info["hits"]
+                )
+                if idx > 0:
+                    accordion.set_expanded(False)
+                accordion.preview_requested.connect(self._on_row_selected)
+                accordion.open_requested.connect(self._on_jump_requested)
+                self.results_layout.addWidget(accordion)
+                self._accordions.append(accordion)
+                self._all_rows.extend(accordion.row_widgets)
+                if not first_row_widget and accordion.row_widgets:
+                    first_row_widget = accordion.row_widgets[0]
+                    first_hit = b_info["hits"][0]
 
-        for b_info in grouped.values():
-            # Sort hits chronologically by page number within each book
-            b_info["hits"].sort(key=lambda h: int(h.get("page_number") or 1))
-            accordion = BookGroupAccordionItem(
-                b_info["title"],
-                b_info["book_data"],
-                b_info["hits"]
-            )
-            accordion.preview_requested.connect(self._on_row_selected)
-            accordion.open_requested.connect(self._on_jump_requested)
-            self.results_layout.addWidget(accordion)
-            self._accordions.append(accordion)
-            self._all_rows.extend(accordion.row_widgets)
-            if not first_row_widget and accordion.row_widgets:
-                first_row_widget = accordion.row_widgets[0]
-                first_hit = b_info["hits"][0]
-
-        self.results_layout.addStretch()
+            self.results_layout.addStretch()
+        finally:
+            self.results_container.setUpdatesEnabled(True)
         self.results_container.adjustSize()
         self.scroll.verticalScrollBar().setValue(0)
 
