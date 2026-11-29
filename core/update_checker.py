@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.12"
+CURRENT_VERSION = "2.6.13"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.13",
+        "date": "Aktuell",
+        "title": "Fix: Automatischer Neustart nach Update",
+        "notes": "• Zuverlässiger Auto-Neustart: Beendet den laufenden Prozess sauber vor dem Entpacken und startet die aktualisierte App direkt im Programmverzeichnis neu",
+    },
     {
         "version": "2.6.12",
         "date": "Aktuell",

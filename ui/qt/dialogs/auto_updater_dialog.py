@@ -199,16 +199,18 @@ class UpdateProgressDialog(QDialog):
                 # We spawn a detached PowerShell script that waits 1.5s for this process to exit,
                 # extracts the patch files over the app directory, and relaunches the app.
                 ps_script = (
-                    f"Start-Sleep -Milliseconds 1500; "
+                    f"Start-Sleep -Milliseconds 1200; "
+                    f"Stop-Process -Name 'Buchsortierer' -Force -ErrorAction SilentlyContinue; "
+                    f"Start-Sleep -Milliseconds 600; "
                     f"Expand-Archive -Path '{target_path}' -DestinationPath '{app_dir}' -Force; "
-                    f"Start-Process -FilePath '{exe_path}'; "
+                    f"Start-Process -FilePath '{exe_path}' -WorkingDirectory '{app_dir}'; "
                     f"Remove-Item -Path '{target_path}' -Force -ErrorAction SilentlyContinue"
                 )
                 subprocess.Popen(
                     ["powershell", "-WindowStyle", "Hidden", "-Command", ps_script],
                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
                 )
-                sys.exit(0)
+                os._exit(0)
             else:
                 # /VERYSILENT: Komplett unsichtbare Hintergrundinstallation (kein Setup-Fenster)
                 # /SP-: Keine Bestätigung für Sprache / Start
