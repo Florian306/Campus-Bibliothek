@@ -205,9 +205,10 @@ class UpdateProgressDialog(QDialog):
                 # We spawn a detached PowerShell script that waits 1.5s for this process to exit,
                 # extracts the patch files over the app directory, and relaunches the app.
                 ps_script = (
-                    f"Start-Sleep -Milliseconds 1200; "
+                    f"Start-Sleep -Milliseconds 800; "
                     f"Stop-Process -Name 'Buchsortierer' -Force -ErrorAction SilentlyContinue; "
-                    f"Start-Sleep -Milliseconds 600; "
+                    f"while (Get-Process -Name 'Buchsortierer' -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 300 }}; "
+                    f"Start-Sleep -Milliseconds 400; "
                     f"Expand-Archive -Path '{target_path}' -DestinationPath '{app_dir}' -Force; "
                     f"Start-Process -FilePath '{exe_path}' -WorkingDirectory '{app_dir}'; "
                     f"Remove-Item -Path '{target_path}' -Force -ErrorAction SilentlyContinue"
