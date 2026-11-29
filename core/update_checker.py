@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.10"
+CURRENT_VERSION = "2.6.11"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.11",
+        "date": "Aktuell",
+        "title": "Fix: Feste Splitter-Breite in der Volltext-Vorschau",
+        "notes": "• Verhindert das Verschieben der Volltext-Vorschau beim Anklicken von Treffern durch QSizePolicy.Ignored auf beiden Splitter-Seiten",
+    },
     {
         "version": "2.6.10",
         "date": "Aktuell",

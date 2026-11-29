@@ -721,12 +721,15 @@ class FullTextSearchOverlay(QWidget):
         self.results_layout.setSpacing(10)
 
         self.scroll.setMinimumWidth(360)
+        self.scroll.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
+        self.results_container.setMinimumWidth(0)
         self.scroll.setWidget(self.results_container)
         self.splitter.addWidget(self.scroll)
 
         # Right Preview Inspector
         self.preview_inspector = FullTextPagePreviewInspector()
         self.preview_inspector.setMinimumWidth(380)
+        self.preview_inspector.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
         self.preview_inspector.open_in_reader.connect(self._on_jump_requested)
         self.preview_inspector.prev_hit_requested.connect(lambda: self._navigate_hit(-1))
         self.preview_inspector.next_hit_requested.connect(lambda: self._navigate_hit(1))
