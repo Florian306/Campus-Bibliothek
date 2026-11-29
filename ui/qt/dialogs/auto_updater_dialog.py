@@ -126,12 +126,12 @@ class UpdateProgressDialog(QDialog):
         self.bar.setTextVisible(False)
         self.bar.setStyleSheet("""
             QProgressBar {
-                background-color: #21262D;
-                border: 1px solid #30363D;
+                background-color: #121A2B;
+                border: 1px solid #23314A;
                 border-radius: 6px;
             }
             QProgressBar::chunk {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1F6FEB, stop:1 #58A6FF);
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1F6FEB, stop:0.6 #388BFD, stop:1 #56D364);
                 border-radius: 5px;
             }
         """)
@@ -173,16 +173,22 @@ class UpdateProgressDialog(QDialog):
         self.thread.start()
 
     def _on_progress(self, current: int, total: int):
+        import time
+        if not hasattr(self, "_dl_start_ts"):
+            self._dl_start_ts = time.time()
+        elapsed = max(0.1, time.time() - self._dl_start_ts)
+        speed_mb = (current / (1024 * 1024)) / elapsed
         cur_mb = current / (1024 * 1024)
         if total > 0:
             tot_mb = total / (1024 * 1024)
             pct = int((current / total) * 100)
             self.bar.setValue(pct)
-            self.status_lbl.setText(f"Lade Installationspaket herunter ({pct}%)...")
-            self.details_lbl.setText(f"{cur_mb:.1f} MB von {tot_mb:.1f} MB")
+            self.status_lbl.setText(f"Lade Update herunter ({pct}%)...")
+            rem_s = int(max(0.0, (tot_mb - cur_mb) / max(0.05, speed_mb)))
+            self.details_lbl.setText(f"{cur_mb:.1f} MB / {tot_mb:.1f} MB  ·  {speed_mb:.1f} MB/s  ·  ~{rem_s}s")
         else:
-            self.status_lbl.setText("Lade Installationspaket herunter...")
-            self.details_lbl.setText(f"{cur_mb:.1f} MB")
+            self.status_lbl.setText("Lade Update herunter...")
+            self.details_lbl.setText(f"{cur_mb:.1f} MB  ·  {speed_mb:.1f} MB/s")
 
     def _on_finished(self, target_path: str):
         self.downloaded_file = target_path

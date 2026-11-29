@@ -1519,7 +1519,7 @@ class JarvisView(QWidget):
 
         # ------------------- COLUMN 2: Gmail Web Browser Experience -------------------
         col2_card = QFrame()
-        col2_card.setStyleSheet("QFrame { background-color: #1F1F1F; border: 1px solid #303134; border-radius: 10px; }")
+        col2_card.setStyleSheet("QFrame { background-color: #0D1117; border: 1px solid #1E2B42; border-radius: 10px; }")
         col2_layout = QVBoxLayout(col2_card)
         col2_layout.setContentsMargins(12, 12, 12, 12)
         col2_layout.setSpacing(8)
@@ -1731,6 +1731,7 @@ class JarvisView(QWidget):
         btn_send.clicked.connect(self._on_cmd_submitted)
         cmd_layout.addWidget(btn_send)
 
+        cmd_card.hide()
         root_layout.addWidget(cmd_card)
 
     def refresh_all_data(self) -> None:

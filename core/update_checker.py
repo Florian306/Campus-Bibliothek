@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.13"
+CURRENT_VERSION = "2.6.14"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.14",
+        "date": "Aktuell",
+        "title": "UI-Polish: Modernes Update-Ladedesign & cleaneres JARVIS-Briefing",
+        "notes": "• Moderner Update-Dialog: Cyan-Blau-Grün Fortschrittsbalken mit Live-Geschwindigkeit (MB/s) und Restzeit\n• Cleaneres JARVIS-Briefing: Einheitliches Dark-SaaS-Design für die Gmail-Spalte und Entfernung der ungenutzten 'JARVIS fragen'-Leiste",
+    },
     {
         "version": "2.6.13",
         "date": "Aktuell",
