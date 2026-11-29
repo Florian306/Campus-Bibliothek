@@ -491,7 +491,7 @@ class PdfExtractDialog(QDialog):
                 self.tree_toc.addTopLevelItem(item)
                 return
 
-            self.btn_scan_toc.setVisible(False)
+            self.btn_scan_toc.setVisible(len(toc) <= 2)
             self.btn_batch_split.setEnabled(True)
             self._toc_list = toc
             for idx, entry in enumerate(toc):
@@ -509,6 +509,7 @@ class PdfExtractDialog(QDialog):
                 item = QTreeWidgetItem([display_title, span_str, count_str])
                 item.setData(0, Qt.UserRole, (idx, start_page, end_page, title))
                 self.tree_toc.addTopLevelItem(item)
+            self.tree_toc.expandAll()
         except Exception:
             item = QTreeWidgetItem(["Inhaltsverzeichnis konnte nicht gelesen werden", "-", "-"])
             self.tree_toc.addTopLevelItem(item)

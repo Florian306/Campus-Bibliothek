@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.11"
+CURRENT_VERSION = "2.6.12"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.12",
+        "date": "Aktuell",
+        "title": "Fix: TOC-Anzeige im Extrahieren-Dialog & schlankes Patch-Update",
+        "notes": "• Extrahieren-Dialog: Klappt das Inhaltsverzeichnis automatisch vollständig aus und lässt den Scan-Button bei Bedarf sichtbar\n• Schlankeres Patch-Paket: Große unveränderte C++-Bibliotheken werden im Delta-Patch übersprungen",
+    },
     {
         "version": "2.6.11",
         "date": "Aktuell",
