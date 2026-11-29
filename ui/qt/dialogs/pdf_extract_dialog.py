@@ -479,6 +479,10 @@ class PdfExtractDialog(QDialog):
 
         try:
             toc = custom_toc if custom_toc is not None else extract_pdf_toc(self.source_path)
+            if custom_toc is None and (not toc or len(toc) <= 2):
+                detected = detect_printed_toc(self.source_path, max_scan_pages=30)
+                if detected and len(detected) > len(toc or []):
+                    toc = detected
             if not toc:
                 self.btn_scan_toc.setVisible(True)
                 self.btn_batch_split.setEnabled(False)

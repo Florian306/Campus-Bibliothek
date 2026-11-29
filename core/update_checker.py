@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.9"
+CURRENT_VERSION = "2.6.10"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.10",
+        "date": "Aktuell",
+        "title": "Fix: Vollständiges Inhaltsverzeichnis beim Seiten-Extrahieren",
+        "notes": "• Fallback auf gedrucktes Inhaltsverzeichnis (detect_printed_toc) greift jetzt auch dann automatisch, wenn ein PDF nur 1–2 einzelne Bookmarks enthält",
+    },
     {
         "version": "2.6.9",
         "date": "Aktuell",
