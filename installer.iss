@@ -2,7 +2,9 @@
 ; Produces a modern, professional Windows installer (Setup.exe) with Start Menu and Desktop shortcuts.
 
 #define MyAppName "Campus-Bibliothek AI"
-#define MyAppVersion "2.3.8"
+#ifndef MyAppVersion
+  #define MyAppVersion "2.6.14"
+#endif
 
 #define MyAppPublisher "Florian"
 #define MyAppURL "https://github.com/Florian306/Campus-Bibliothek"

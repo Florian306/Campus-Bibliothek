@@ -84,7 +84,8 @@ jobs:
         run: |
           Invoke-WebRequest -Uri "https://github.com/jrsoftware/issrc/releases/download/is-6_3_3/innosetup-6.3.3.exe" -OutFile "innosetup.exe"
           Start-Process -FilePath ".\innosetup.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -NoNewWindow -Wait
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+          $ver = "${{ github.ref_name }}".TrimStart('v')
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$ver" installer.iss
 
       - name: Upload Full Installer and Portable to Release
         uses: softprops/action-gh-release@v2
