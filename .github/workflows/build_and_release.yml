@@ -57,7 +57,7 @@ jobs:
       - name: Create Instant Delta Patch
         run: |
           cd dist/Buchsortierer
-          7z a -tzip -mx=1 "../Campus-Bibliothek-Patch.zip" "Buchsortierer.exe" "_internal/*"
+          7z a -tzip -mx=1 "../Campus-Bibliothek-Patch.zip" "Buchsortierer.exe" "_internal/*" -xr!_internal/PySide6 -xr!_internal/pymupdf -xr!_internal/fitz -xr!_internal/PIL -xr!_internal/lxml -xr!_internal/numpy
           cd ../..
 
       - name: Verify Patch Archive Integrity
