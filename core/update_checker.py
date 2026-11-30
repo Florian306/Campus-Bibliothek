@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.14"
+CURRENT_VERSION = "2.6.15"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.15",
+        "date": "Aktuell",
+        "title": "Fix: Seitenerhalt beim Wechsel zwischen Einzelseite & Fortlaufend",
+        "notes": "• Kein Rücksprung auf Seite 1: Merkt sich die aktuelle Seite vor dem Layout-Wechsel und springt nach dem QtPdf-Reflow exakt dorthin zurück",
+    },
     {
         "version": "2.6.14",
         "date": "Aktuell",

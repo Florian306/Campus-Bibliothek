@@ -1810,6 +1810,8 @@ class PdfReaderDialog(QDialog):
         if not self.view or not self.doc:
             return
         curr_p = max(1, self.view.pageNavigator().currentPage() + 1)
+        if hasattr(self, "spin_page") and self.spin_page.text().isdigit():
+            curr_p = max(1, int(self.spin_page.text()))
         self.view.setUpdatesEnabled(False)
         try:
             if self.view.pageMode() == QPdfView.PageMode.MultiPage:
@@ -1828,7 +1830,8 @@ class PdfReaderDialog(QDialog):
             self._sync_active_thumbnail(target_idx)
         finally:
             self.view.setUpdatesEnabled(True)
-        QTimer.singleShot(0, lambda: self._jump_to_page(curr_p, keep_focus=True))
+        # Re-apply jump after QtPdf finishes recalculating MultiPage/SinglePage layout
+        QTimer.singleShot(60, lambda p=curr_p: self._jump_to_page(p, keep_focus=True))
 
     def _show_page_hud(self, page_num: int) -> None:
         p_count = self.doc.pageCount() if self.doc else 1
