@@ -1490,6 +1490,7 @@ class InboxView(QWidget):
                 update_inbox_item(iid, suggested_category=cleaned_txt)
 
             combo_cat.currentTextChanged.connect(_on_cat_changed)
+            combo_cat.activated.connect(lambda _idx, cb=combo_cat, fn=_on_cat_changed: fn(cb.currentText()))
             self.table.setCellWidget(row, 3, combo_cat)
 
             # Col 4: Status / Duplicate Warning Badge

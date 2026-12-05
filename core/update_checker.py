@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.15"
+CURRENT_VERSION = "2.6.16"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.16",
+        "date": "Aktuell",
+        "title": "Fix: Fachbereich ändern im Posteingang & Katalog",
+        "notes": "• Katalog-Fix: Aktualisiert is_primary und die gecachte Buchkarte beim Ändern des Fachbereichs sofort\n• Posteingang-Fix: Speichert jede Dropdown-Auswahl beim Fachbereich unmittelbar",
+    },
     {
         "version": "2.6.15",
         "date": "Aktuell",

@@ -1287,10 +1287,11 @@ class CatalogView(QWidget):
             if new_cat:
                 conn.execute("DELETE FROM book_categories WHERE book_id = ?;", (str(book_id),))
                 conn.execute(
-                    "INSERT OR IGNORE INTO book_categories (book_id, category) VALUES (?, ?);",
+                    "INSERT OR IGNORE INTO book_categories (book_id, category, is_primary) VALUES (?, ?, 1);",
                     (str(book_id), new_cat),
                 )
 
+        self.cards_dict.pop(str(book_id), None)
         self.load_data()
         self.data_changed.emit()
 
