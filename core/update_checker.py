@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.16"
+CURRENT_VERSION = "2.6.17"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.17",
+        "date": "Aktuell",
+        "title": "Fix: Exakter Seitenerhalt beim Scrollmodus-Wechsel über rangeChanged",
+        "notes": "• Wartet beim Umschalten zwischen Einzelseite & Fortlaufend exakt auf das rangeChanged-Signal der Scrollbar, sodass auch bei großen Büchern kein Rücksprung auf Seite 1 mehr passiert",
+    },
     {
         "version": "2.6.16",
         "date": "Aktuell",

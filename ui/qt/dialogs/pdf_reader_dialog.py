@@ -1830,8 +1830,17 @@ class PdfReaderDialog(QDialog):
             self._sync_active_thumbnail(target_idx)
         finally:
             self.view.setUpdatesEnabled(True)
-        # Re-apply jump after QtPdf finishes recalculating MultiPage/SinglePage layout
-        QTimer.singleShot(60, lambda p=curr_p: self._jump_to_page(p, keep_focus=True))
+        # Wait until QtPdf finishes recalculating MultiPage/SinglePage scrollbar range, then jump
+        vsb = self.view.verticalScrollBar()
+        def _on_range_ready(_min, _max, p=curr_p):
+            try:
+                vsb.rangeChanged.disconnect(_on_range_ready)
+            except Exception:
+                pass
+            self._jump_to_page(p, keep_focus=True)
+
+        vsb.rangeChanged.connect(_on_range_ready)
+        QTimer.singleShot(150, lambda p=curr_p: self._jump_to_page(p, keep_focus=True))
 
     def _show_page_hud(self, page_num: int) -> None:
         p_count = self.doc.pageCount() if self.doc else 1
