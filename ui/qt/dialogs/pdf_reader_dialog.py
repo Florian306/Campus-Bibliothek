@@ -1841,6 +1841,7 @@ class PdfReaderDialog(QDialog):
 
         vsb.rangeChanged.connect(_on_range_ready)
         QTimer.singleShot(150, lambda p=curr_p: self._jump_to_page(p, keep_focus=True))
+        QTimer.singleShot(500, lambda p=curr_p: self._jump_to_page(p, keep_focus=True))
 
     def _show_page_hud(self, page_num: int) -> None:
         p_count = self.doc.pageCount() if self.doc else 1

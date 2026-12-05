@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.17"
+CURRENT_VERSION = "2.6.18"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.18",
+        "date": "Aktuell",
+        "title": "Fix: Zuverlässiger Seitenerhalt nach MultiPage-Reflow",
+        "notes": "• Zusätzlicher 500ms-Sprung nach dem MultiPage-Reflow verhindert auch bei sehr großen Büchern den Rücksprung auf Seite 1",
+    },
     {
         "version": "2.6.17",
         "date": "Aktuell",
