@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.18"
+CURRENT_VERSION = "2.6.19"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.6.19",
+        "date": "Aktuell",
+        "title": "Fix: Erzwungener Seitenerhalt beim Wechsel zwischen Einzelseite & Fortlaufend",
+        "notes": "• Verhindert QtPdfs No-Op-Verhalten beim Seitensprung nach dem MultiPage-Reflow, sodass man immer exakt auf der aktuellen Seite bleibt",
+    },
     {
         "version": "2.6.18",
         "date": "Aktuell",
