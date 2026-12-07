@@ -46,7 +46,7 @@ from core.library_db import (
     delete_book_extract,
 )
 from ui.qt.dialogs.study_plan_dialog import StudyPlanDialog
-from ui.qt.dialogs.tutor_dialog import TutorStudioDialog
+# tutor_dialog removed
 from ui.qt.dialogs.pdf_reader_dialog import PdfReaderDialog
 from core.config import load_config
 from ai.book_pairing import is_exercise_book, auto_pair_library
