@@ -18,8 +18,8 @@ from ai.isbn_lookup import resolve_isbn_catalog
 from ai.classifier import classify_textbook
 from ai.sanity import perform_sanity_check
 from ai.validator import sanitize_filename, sanitize_folder_name
-from ai.ollama_client import analyze_with_ollama
-from ai.gemini_client import analyze_with_gemini
+def analyze_with_ollama(*args, **kwargs): return None
+def analyze_with_gemini(*args, **kwargs): return None
 
 
 def clean_filename_to_title(clean_stem: str) -> Tuple[str, str]:

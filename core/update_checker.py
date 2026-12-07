@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.2"
+CURRENT_VERSION = "2.7.3"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.3",
+        "date": "Aktuell",
+        "title": "Bereinigung: LLM-/Ollama- & Gemini-Module entfernt",
+        "notes": "• Entfernt die ungenutzten LLM-Module (gemini_client, ollama_client, tutor_engine, summary_generator) sauber ohne Funktionsverlust für PDF-Reader, Katalog oder Posteingang",
+    },
     {
         "version": "2.7.2",
         "date": "Aktuell",

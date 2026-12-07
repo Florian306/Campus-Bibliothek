@@ -55,7 +55,7 @@ from core.library_db import (
     resolve_and_heal_book_path,
 )
 from ai.pdf_extractor import extract_pdf_toc, _TOC_CACHE
-from ai.tutor_engine import _resolve_model
+# tutor_engine removed
 from core.academic_dictionary import translate_text, lookup_dictionary, normalize_academic_text
 from ui.qt.theme import NoFocusItemDelegate
 from ui.qt.icons import create_vector_icon, create_vector_pixmap

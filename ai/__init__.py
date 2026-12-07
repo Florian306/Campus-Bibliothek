@@ -10,8 +10,7 @@ from ai.validator import (
     cross_validate_and_score,
 )
 from ai.classifier import classify_textbook, cross_validate_with_classifier
-from ai.ollama_client import fetch_ollama_models, analyze_with_ollama
-from ai.gemini_client import analyze_with_gemini
+# LLM clients removed (offline-first mode)
 
 __all__ = [
     "STANDARD_CATEGORIES",
