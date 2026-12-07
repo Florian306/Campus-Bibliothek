@@ -991,7 +991,7 @@ class PdfMergeDialog(QDialog):
         self.add_files(paths, auto_sort=True)
 
     def add_files(self, file_paths: List[str], auto_sort: bool = True) -> None:
-        from core.library_db import get_inbox_items
+        from core.library_db import get_inbox_queue
         existing_paths = {os.path.abspath(it["file_path"]).lower() for it in self._items}
         # Map any file that already exists in our library catalog so we can offer clean replacement
         all_cat_books = {
@@ -1001,7 +1001,7 @@ class PdfMergeDialog(QDialog):
         }
         inbox_by_path = {}
         try:
-            for ib in get_inbox_items():
+            for ib in get_inbox_queue():
                 fp_ib = ib.get("file_path")
                 if fp_ib:
                     inbox_by_path[os.path.abspath(fp_ib).lower()] = ib

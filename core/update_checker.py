@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.0"
+CURRENT_VERSION = "2.7.1"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.1",
+        "date": "Aktuell",
+        "title": "Hotfix: PDF-Merge-Studio Öffnen repariert",
+        "notes": "• Behebt einen ImportError (get_inbox_queue), durch den sich das PDF-Merge-Studio nach v2.7.0 nicht öffnete",
+    },
     {
         "version": "2.7.0",
         "date": "Aktuell",
