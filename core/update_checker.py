@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.1"
+CURRENT_VERSION = "2.7.2"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.2",
+        "date": "Aktuell",
+        "title": "Merge-Studio Cleanup: Keine kryptischen UUID-Dateinamen mehr",
+        "notes": "• Blendet lange UUID-Hash-Dateinamen im PDF-Merge-Studio aus und zeigt stattdessen sauber 'Kapitel-PDF' + erkannten Seitenbereich",
+    },
     {
         "version": "2.7.1",
         "date": "Aktuell",

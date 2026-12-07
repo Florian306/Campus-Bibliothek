@@ -1297,8 +1297,10 @@ class PdfMergeDialog(QDialog):
             bm_lay.addWidget(bm_edit)
             self.table.setCellWidget(row, 1, bm_container)
 
-            # Col 2: Original Filename + printed page bounds & gap warning
-            fn_display = it.get("filename", "")
+            # Col 2: Original Filename (hide noisy UUID hashes) + printed page bounds & gap warning
+            raw_fn = it.get("filename", "")
+            is_uuid_fn = bool(re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-", raw_fn, re.I))
+            fn_display = "Kapitel-PDF" if is_uuid_fn else raw_fn
             p_s, p_e = it.get("printed_start"), it.get("printed_end")
             warn_flag = False
             if p_s is not None and p_e is not None:
