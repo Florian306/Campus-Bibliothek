@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.6.19"
+CURRENT_VERSION = "2.7.0"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.0",
+        "date": "Aktuell",
+        "title": "PDF-Merge-Studio 2.0: Posteingang-Titel, Seitenzahl-Sortierung & Lücken-Warner",
+        "notes": "• Übernimmt im Posteingang analysierte Kapitel-Titel, Autoren und Fachbereiche direkt ins Merge-Studio\n• Liest gedruckte Start-/Endseiten pro Kapitel aus und sortiert zuverlässig nach Rolle, Seitenzahl und Kapitelnummer\n• Lücken- & Reihenfolge-Warner (⚠️) direkt in der Tabelle vor dem Zusammenführen",
+    },
     {
         "version": "2.6.19",
         "date": "Aktuell",

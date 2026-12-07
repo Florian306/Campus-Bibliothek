@@ -991,6 +991,7 @@ class PdfMergeDialog(QDialog):
         self.add_files(paths, auto_sort=True)
 
     def add_files(self, file_paths: List[str], auto_sort: bool = True) -> None:
+        from core.library_db import get_inbox_items
         existing_paths = {os.path.abspath(it["file_path"]).lower() for it in self._items}
         # Map any file that already exists in our library catalog so we can offer clean replacement
         all_cat_books = {
@@ -998,6 +999,14 @@ class PdfMergeDialog(QDialog):
             for b in get_all_books()
             if b.get("file_path")
         }
+        inbox_by_path = {}
+        try:
+            for ib in get_inbox_items():
+                fp_ib = ib.get("file_path")
+                if fp_ib:
+                    inbox_by_path[os.path.abspath(fp_ib).lower()] = ib
+        except Exception:
+            pass
 
         added_any = False
         for fp in file_paths:
@@ -1013,7 +1022,20 @@ class PdfMergeDialog(QDialog):
                 self._catalog_book_ids_by_path[low_p] = str(cat_b["id"])
 
             p_count = get_pdf_page_count(norm_p)
-            bm_title = clean_chapter_bookmark_title(norm_p)
+            ib_match = inbox_by_path.get(low_p)
+            if ib_match and ib_match.get("suggested_title"):
+                bm_title = ib_match["suggested_title"].strip()
+                # Pre-fill author/category from inbox if not yet set
+                if not self.input_author.text().strip() and ib_match.get("suggested_author"):
+                    self.input_author.setText(ib_match["suggested_author"])
+                if ib_match.get("suggested_category"):
+                    idx_c = self.combo_category.findText(ib_match["suggested_category"])
+                    if idx_c >= 0:
+                        self.combo_category.setCurrentIndex(idx_c)
+            else:
+                bm_title = clean_chapter_bookmark_title(norm_p)
+
+            p_start, p_end = self._extract_printed_page_bounds(norm_p)
 
             self._items.append({
                 "file_path": norm_p,
@@ -1021,6 +1043,8 @@ class PdfMergeDialog(QDialog):
                 "bookmark_title": bm_title,
                 "page_count": p_count,
                 "page_range": "",
+                "printed_start": p_start,
+                "printed_end": p_end,
             })
             existing_paths.add(low_p)
             added_any = True
@@ -1155,10 +1179,49 @@ class PdfMergeDialog(QDialog):
         else:
             self.input_filename.setText(f"{safe_t}.pdf")
 
+    def _extract_printed_page_bounds(self, file_path: str) -> tuple[Optional[int], Optional[int]]:
+        """Extracts printed start and end page numbers from the first and last page."""
+        try:
+            import pymupdf
+            doc = pymupdf.open(file_path)
+            if doc.page_count == 0:
+                doc.close()
+                return None, None
+
+            def _find_page_num(page) -> Optional[int]:
+                lines = [l.strip() for l in page.get_text("text").splitlines() if l.strip()]
+                for cand in (lines[:3] + lines[-3:]):
+                    m = re.match(r"^(?:S\.\s*)?(\d{1,4})$", cand)
+                    if m:
+                        val = int(m.group(1))
+                        if 1 <= val <= 2500:
+                            return val
+                return None
+
+            p_start = _find_page_num(doc[0])
+            p_end = _find_page_num(doc[-1]) if doc.page_count > 1 else p_start
+            doc.close()
+            return p_start, p_end
+        except Exception:
+            return None, None
+
     def _auto_sort_chapters(self) -> None:
         if len(self._items) < 2:
             return
-        self._items = sort_chapters_with_toc_scan(self._items)
+
+        def _sort_key(it: Dict[str, Any]):
+            t_low = (it.get("bookmark_title") or it.get("filename") or "").lower()
+            if any(k in t_low for k in ("cover", "deckblatt", "titelei", "vorwort", "inhaltsverzeichnis", "inhalt")):
+                role = 0
+            elif any(k in t_low for k in ("literatur", "anhang", "register", "index", "glossar")):
+                role = 2
+            else:
+                role = 1
+            p_start = it.get("printed_start")
+            nat_parts = [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", t_low)]
+            return (role, p_start if p_start is not None else 999999, nat_parts)
+
+        self._items.sort(key=_sort_key)
         strip_common_book_prefix(self._items, self.input_title.text().strip())
         self._refresh_table()
 
@@ -1234,10 +1297,27 @@ class PdfMergeDialog(QDialog):
             bm_lay.addWidget(bm_edit)
             self.table.setCellWidget(row, 1, bm_container)
 
-            # Col 2: Original Filename
-            fn_item = QTableWidgetItem(it.get("filename", ""))
-            fn_item.setForeground(QColor("#8B949E"))
-            fn_item.setToolTip(it.get("file_path", ""))
+            # Col 2: Original Filename + printed page bounds & gap warning
+            fn_display = it.get("filename", "")
+            p_s, p_e = it.get("printed_start"), it.get("printed_end")
+            warn_flag = False
+            if p_s is not None and p_e is not None:
+                fn_display = f"{fn_display}  (S. {p_s}–{p_e})"
+            elif p_s is not None:
+                fn_display = f"{fn_display}  (ab S. {p_s})"
+
+            if row > 0 and p_s is not None:
+                prev_e = self._items[row - 1].get("printed_end") or self._items[row - 1].get("printed_start")
+                if prev_e is not None and (p_s < prev_e or p_s > prev_e + 3):
+                    fn_display = f"⚠️ {fn_display}"
+                    warn_flag = True
+
+            fn_item = QTableWidgetItem(fn_display)
+            fn_item.setForeground(QColor("#D29922") if warn_flag else QColor("#8B949E"))
+            tip = it.get("file_path", "")
+            if warn_flag:
+                tip = f"Mögliche Lücke oder falsche Reihenfolge zur vorherigen Datei!\n{tip}"
+            fn_item.setToolTip(tip)
             fn_item.setFlags(fn_item.flags() & ~Qt.ItemIsEditable)
             self.table.setItem(row, 2, fn_item)
 
