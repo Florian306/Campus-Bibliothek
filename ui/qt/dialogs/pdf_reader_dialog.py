@@ -65,6 +65,7 @@ from ui.qt.reader.selection_overlay import PdfSelectionOverlay
 
 
 from ui.qt.reader.workers import (
+    _retain_worker,
     AiExplainerWorker,
     AcademicDictionaryWorker,
     PageThumbnailWorker,
