@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.4"
+CURRENT_VERSION = "2.7.5"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.5",
+        "date": "Aktuell",
+        "title": "Hotfix: Kalender-Termine wieder sichtbar",
+        "notes": "• Behebt einen QFont-Typfehler (10.5 -> 11) in der Heute-Terminkarte, durch den der Kalender leer blieb",
+    },
     {
         "version": "2.7.4",
         "date": "Aktuell",
