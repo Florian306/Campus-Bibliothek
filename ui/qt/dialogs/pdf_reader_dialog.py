@@ -1175,6 +1175,15 @@ class PdfReaderDialog(QDialog):
         """
 
     def _load_document(self) -> None:
+        # Instant-open for already available smaller PDFs without flashing the loading overlay
+        if self.file_path and os.path.exists(self.file_path):
+            try:
+                if os.path.getsize(self.file_path) < 25 * 1024 * 1024:
+                    self._on_stream_file_ready(self.file_path)
+                    return
+            except Exception:
+                pass
+
         self.center_stack.setCurrentIndex(0)
         self.loading_bar.setValue(8)
         self.lbl_loading_status.setText("PDF-Dokument wird vorbereitet…")
@@ -1206,8 +1215,17 @@ class PdfReaderDialog(QDialog):
     def _on_stream_load_error(self, err_msg: str) -> None:
         if self._is_closing or not self.isVisible():
             return
-        self.lbl_loading_status.setText("Fehler beim Laden der PDF-Datei.")
-        QMessageBox.critical(self, "Fehler", err_msg)
+        self.lbl_loading_status.setText(f"Ladefehler: {err_msg[:90]}")
+        res = QMessageBox.question(
+            self,
+            "Fehler beim Laden",
+            f"{err_msg}\n\nMöchtest du stattdessen versuchen, das PDF in Edge zu öffnen?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.Yes,
+        )
+        if res == QMessageBox.Yes and self.file_path:
+            open_pdf_in_edge(self.file_path, page=self.initial_page)
+            self.accept()
 
     def _on_stream_file_ready(self, resolved_path: str) -> None:
         if self._is_closing or not self.isVisible():
