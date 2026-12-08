@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.9"
+CURRENT_VERSION = "2.7.10"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.10",
+        "date": "Aktuell",
+        "title": "Hotfix: Fachbereich & Metadaten speichern im Katalog repariert",
+        "notes": "• Behebt den SQLite-Fehler (books hat keine category-Spalte, Kategorien liegen in book_categories) und löscht die alte Buchkarte sauber beim Neu-Rendern",
+    },
     {
         "version": "2.7.9",
         "date": "Aktuell",

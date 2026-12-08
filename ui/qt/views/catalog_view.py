@@ -1281,8 +1281,8 @@ class CatalogView(QWidget):
         conn = get_db_connection()
         with conn:
             conn.execute(
-                "UPDATE books SET title = ?, author = ?, category = ? WHERE id = ?;",
-                (new_title, new_author or "Unbekannt", new_cat or "Sonstiges", str(book_id)),
+                "UPDATE books SET title = ?, author = ? WHERE id = ?;",
+                (new_title, new_author or "Unbekannt", str(book_id)),
             )
             if new_cat:
                 conn.execute("DELETE FROM book_categories WHERE book_id = ?;", (str(book_id),))
@@ -1291,7 +1291,10 @@ class CatalogView(QWidget):
                     (str(book_id), new_cat),
                 )
 
-        self.cards_dict.pop(str(book_id), None)
+        old_card = self.cards_dict.pop(str(book_id), None)
+        if old_card:
+            old_card.hide()
+            old_card.deleteLater()
         self.load_data()
         self.data_changed.emit()
 
