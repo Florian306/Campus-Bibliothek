@@ -1207,13 +1207,13 @@ class PdfReaderDialog(QDialog):
         self._stream_loader_thread.start()
 
     def _on_stream_load_progress(self, pct: int, read_mb: float, total_mb: float) -> None:
-        if self._is_closing or not self.isVisible():
+        if self._is_closing:
             return
         self.loading_bar.setValue(max(8, pct))
         self.lbl_loading_status.setText(f"Lade Buchdaten… {read_mb:.1f} / {total_mb:.1f} MB ({pct}%)")
 
     def _on_stream_load_error(self, err_msg: str) -> None:
-        if self._is_closing or not self.isVisible():
+        if self._is_closing:
             return
         self.lbl_loading_status.setText(f"Ladefehler: {err_msg[:90]}")
         res = QMessageBox.question(
@@ -1228,7 +1228,7 @@ class PdfReaderDialog(QDialog):
             self.accept()
 
     def _on_stream_file_ready(self, resolved_path: str) -> None:
-        if self._is_closing or not self.isVisible():
+        if self._is_closing:
             return
         self.file_path = resolved_path
         self.book["file_path"] = resolved_path

@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.8"
+CURRENT_VERSION = "2.7.9"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.9",
+        "date": "Aktuell",
+        "title": "Hotfix: PDF-Reader 8%-Ladehänger endgültig behoben",
+        "notes": "• Entfernt den vorzeitigen isVisible()-Abbruch in _on_stream_file_ready, durch den schnell geladene PDFs bei 8% stehen blieben",
+    },
     {
         "version": "2.7.8",
         "date": "Aktuell",
