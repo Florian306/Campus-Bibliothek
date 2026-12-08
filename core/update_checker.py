@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.3"
+CURRENT_VERSION = "2.7.4"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.4",
+        "date": "Aktuell",
+        "title": "Kalender-Design & Architektur-Cleanup",
+        "notes": "• Kalender-Highlight: Heutige Termine stechen mit sanftem Glow und Akzent-Rahmen sofort hervor; Countdown-Texte wirken ruhiger ohne harte Rahmen\n• Modularisierung & Cleanup: Legacy-Tkinter-Reste entfernt und Reader-Worker sowie DB-Connection sauber in Unterordner ausgelagert",
+    },
     {
         "version": "2.7.3",
         "date": "Aktuell",

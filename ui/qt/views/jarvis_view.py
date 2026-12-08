@@ -1927,11 +1927,10 @@ class JarvisView(QWidget):
                     lbl_rel = QLabel(rel_str)
                     lbl_rel.setFont(QFont("Segoe UI", 7, QFont.Bold))
                     lbl_rel.setStyleSheet("""
-                        background-color: #161F30;
-                        color: #798CA6;
-                        border: 1px solid #233148;
-                        border-radius: 4px;
-                        padding: 1px 7px;
+                        background: transparent;
+                        color: #8B949E;
+                        border: none;
+                        padding: 1px 4px;
                     """)
                     top_row.addWidget(lbl_rel)
                 elif is_today_event:
@@ -1953,6 +1952,15 @@ class JarvisView(QWidget):
                 lbl_title.setFont(QFont("Segoe UI", 10, QFont.Bold))
                 lbl_title.setStyleSheet("color: #F0F6FC; border: none; background: transparent;")
                 lbl_title.setWordWrap(True)
+                if is_today_event:
+                    lbl_title.setFont(QFont("Segoe UI", 10.5, QFont.Bold))
+                    card.setStyleSheet(f"""
+                        QFrame {{
+                            background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(63, 185, 80, 0.16), stop:1 #111A2E);
+                            border: 1.5px solid {accent_col};
+                            border-radius: 9px;
+                        }}
+                    """)
                 info_col.addWidget(lbl_title)
 
                 # Optional Location Bar
