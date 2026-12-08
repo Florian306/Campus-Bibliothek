@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.5"
+CURRENT_VERSION = "2.7.6"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.6",
+        "date": "Aktuell",
+        "title": "Hotfix: PDF-Reader Laden repariert (fehlende Worker-Imports)",
+        "notes": "• Behebt fehlende Imports (resolve_and_heal_book_path, academic_dictionary) in ui/qt/reader/workers.py, durch die Bücher bei 8% hängen blieben",
+    },
     {
         "version": "2.7.5",
         "date": "Aktuell",

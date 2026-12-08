@@ -9,6 +9,8 @@ from typing import Any, Dict, List, Optional
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QImage
 from core.config import load_config
+from core.library_db import resolve_and_heal_book_path
+from core.academic_dictionary import translate_text, lookup_dictionary, normalize_academic_text
 from ai.pdf_extractor import extract_pdf_toc, _TOC_CACHE
 
 class AiExplainerWorker(QThread):
