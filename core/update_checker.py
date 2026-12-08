@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.7"
+CURRENT_VERSION = "2.7.8"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.8",
+        "date": "Aktuell",
+        "title": "Hotfix: Kalender-Termine wieder sichtbar (item statt card)",
+        "notes": "• Behebt den NameError (card -> item) in der Heute-Terminkarte, sodass alle Kalendertermine wieder vollständig angezeigt werden",
+    },
     {
         "version": "2.7.7",
         "date": "Aktuell",

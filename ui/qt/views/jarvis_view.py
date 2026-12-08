@@ -1954,8 +1954,8 @@ class JarvisView(QWidget):
                 lbl_title.setWordWrap(True)
                 if is_today_event:
                     lbl_title.setFont(QFont("Segoe UI", 11, QFont.Bold))
-                    card.setStyleSheet(f"""
-                        QFrame {{
+                    item.setStyleSheet(f"""
+                        QFrame#CalBentoCard {{
                             background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(63, 185, 80, 0.16), stop:1 #111A2E);
                             border: 1.5px solid {accent_col};
                             border-radius: 9px;
