@@ -34,16 +34,17 @@ class PdfSelectionOverlay(QWidget):
         if not self._sel_polys:
             return
         dlg = self.window()
-        if not hasattr(dlg, "_pdf_poly_to_viewport"):
+        if not hasattr(dlg, "_pdf_polys_to_viewport"):
+            return
+        rects = dlg._pdf_polys_to_viewport(self._sel_page, self._sel_polys)
+        if not rects:
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)
-        painter.setBrush(QColor(56, 139, 253, 80))
-        painter.setPen(QPen(QColor(56, 139, 253, 140), 1))
-        for poly in self._sel_polys:
-            vp_poly = dlg._pdf_poly_to_viewport(self._sel_page, poly)
-            if vp_poly:
-                painter.drawPolygon(vp_poly)
+        painter.setBrush(QColor(56, 139, 253, 85))
+        painter.setPen(QPen(QColor(56, 139, 253, 150), 1))
+        for r in rects:
+            painter.drawRoundedRect(r, 2, 2)
 
     def _update_selection(self, pos) -> None:
         dlg = self.window()

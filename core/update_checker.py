@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.6"
+CURRENT_VERSION = "2.7.7"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.7",
+        "date": "Aktuell",
+        "title": "Reader-Upgrade: Sofort-Öffnen, Edge-Fallback & Markierungs-Fix",
+        "notes": "• Markierungs-Fix: Behebt den Methodennamen in PdfSelectionOverlay (_pdf_polys_to_viewport), sodass Textmarkierungen im Reader wieder sauber blau gezeichnet werden\n• Sofort-Öffnen: Kleinere lokale PDFs (< 25 MB) öffnen direkt ohne Lade-Overlay\n• Edge-Fallback: Bei Ladefehlern wird direkt angeboten, das PDF in Edge zu öffnen",
+    },
     {
         "version": "2.7.6",
         "date": "Aktuell",
