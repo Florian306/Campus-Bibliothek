@@ -491,8 +491,24 @@ class PdfExtractDialog(QDialog):
                 self.tree_toc.addTopLevelItem(item)
                 return
 
+            normalized_toc: List[Tuple[int, str, int]] = []
+            for entry in toc:
+                if isinstance(entry, dict):
+                    lvl = int(entry.get("level") or 1)
+                    title = str(entry.get("title") or "").strip()
+                    p = int(entry.get("page") or 1)
+                elif isinstance(entry, (list, tuple)) and len(entry) >= 3:
+                    lvl = int(entry[0] or 1)
+                    title = str(entry[1] or "").strip()
+                    p = int(entry[2] or 1)
+                else:
+                    continue
+                if title:
+                    normalized_toc.append((lvl, title, max(1, p)))
+
+            toc = normalized_toc
             self.btn_scan_toc.setVisible(len(toc) <= 2)
-            self.btn_batch_split.setEnabled(True)
+            self.btn_batch_split.setEnabled(bool(toc))
             self._toc_list = toc
             for idx, entry in enumerate(toc):
                 lvl, title, start_page = entry
