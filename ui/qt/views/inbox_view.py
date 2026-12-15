@@ -196,6 +196,7 @@ class InboxAnalysisWorker(QThread):
                     isbn_str = fallback_isbn
 
             if not catalog_match and not found_isbns:
+                self.item_step_changed.emit(item_id, "🏛️ Prüfe ISBN...")
                 try:
                     catalog_match = resolve_isbn_catalog_multi(combined_lookup_text, self.existing_categories)
                 except Exception:

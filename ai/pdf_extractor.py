@@ -155,10 +155,12 @@ def extract_visual_title_and_author(doc) -> Tuple[Optional[str], Optional[str]]:
     imprint_author = None
     imprint_title = None
 
-    for p_no in range(min(16, total_pages)):
+    for p_no in range(min(8, total_pages)):
         try:
             page = doc[p_no]
             page_text = page.get_text("text")
+            if not page_text or not page_text.strip():
+                continue
 
             # Check for German DNB imprint / impressum patterns
             if not imprint_author or not imprint_title:
@@ -178,7 +180,8 @@ def extract_visual_title_and_author(doc) -> Tuple[Optional[str], Optional[str]]:
                         if is_person_name(cand_a):
                             imprint_author = sanitize_author_string(cand_a)
 
-            page_dict = page.get_text("dict")
+            # Exclude image blobs from dict extraction (avoids multi-second decode on scanned PDFs)
+            page_dict = page.get_text("dict", flags=0)
             text_lines = []
 
             for b in page_dict.get("blocks", []):

@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.16"
+CURRENT_VERSION = "2.7.17"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.17",
+        "date": "Aktuell",
+        "title": "Fix: Blitzschnelles Lesen von gescannten PDFs (kein Bild-Decode mehr)",
+        "notes": "• Deaktiviert das unnötige Dekodieren kompletter Scan-Seitenbilder in get_text('dict', flags=0) und überspringt textlose Scan-Seiten sofort\n• Reduziert den Frontmatter-Scan von 16 auf 8 Seiten",
+    },
     {
         "version": "2.7.16",
         "date": "Aktuell",
