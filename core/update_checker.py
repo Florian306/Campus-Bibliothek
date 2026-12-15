@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.17"
+CURRENT_VERSION = "2.7.18"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.18",
+        "date": "Aktuell",
+        "title": "Fix: Endlos-Hänger bei ISBN-Regex (Catastrophic Backtracking) behoben",
+        "notes": "• Ersetzt exponentielle ISBN-Regex in extract_isbns durch lineare O(n)-Patterns, die bei langen Zahlenketten/Barcodes in PDFs nicht mehr einfrieren",
+    },
     {
         "version": "2.7.17",
         "date": "Aktuell",

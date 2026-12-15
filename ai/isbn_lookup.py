@@ -185,14 +185,14 @@ def extract_isbns(text: str) -> List[str]:
     # 1. High-confidence: Explicit ISBN keyword nearby
     for m in re.finditer(r'ISBN(?:-1[03])?[\s:=]+([^\n\r;]{9,45})', text, re.IGNORECASE):
         raw = m.group(1)
-        for cand in re.findall(r'(?:97[89][-\s\.]?[0-9]{1,5}[-\s\.]?[0-9]+[-\s\.]?[0-9]+[-\s\.]?[0-9]|[0-9]{1,5}[-\s\.]?[0-9]+[-\s\.]?[0-9]+[-\s\.]?[0-9Xx])', raw):
+        for cand in re.findall(r'(?:97[89](?:[-\s\.]?\d){10}|(?:\d[-\s\.]?){9}[\dXx])', raw):
             clean = re.sub(r'[-\s\.]', '', cand).upper().replace('O', '0')
             if _is_valid_isbn13(clean) or _is_valid_isbn10(clean):
                 if clean not in valid_isbns:
                     valid_isbns.append(clean)
 
     # 2. Scan for strict 978/979 ISBN-13 with valid checksum throughout text
-    for cand in re.findall(r'(97[89][-\s\.]?[0-9]{1,5}[-\s\.]?[0-9]+[-\s\.]?[0-9]+[-\s\.]?[0-9])', text):
+    for cand in re.findall(r'(?:^|\s)(97[89](?:[-\s\.]?\d){10})(?=\s|$)', text):
         clean = re.sub(r'[-\s\.]', '', cand)
         if _is_valid_isbn13(clean) and clean not in valid_isbns:
             valid_isbns.append(clean)
