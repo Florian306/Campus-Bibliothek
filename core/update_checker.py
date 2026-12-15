@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.18"
+CURRENT_VERSION = "2.7.19"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.19",
+        "date": "Aktuell",
+        "title": "Fix: Inhaltsverzeichnis-Erkennung bei Schul- & Lehrbüchern",
+        "notes": "• Priorisiert explizite 'Inhaltsverzeichnis'-Überschriften vor nummerierten 'Aufbau des Buches'-Seiten (1, 2, 3, 4), sodass keine Beispielseiten mehr als Inhaltsverzeichnis eingelesen werden",
+    },
     {
         "version": "2.7.18",
         "date": "Aktuell",

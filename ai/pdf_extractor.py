@@ -664,10 +664,9 @@ def _extract_printed_toc(doc) -> List[Tuple[int, str, int, int]]:
             return direct_text, page_obj.get_text("blocks")
 
     # 1. Locate start of printed table of contents:
-    # Scan front-matter (first 25 pages) and back-matter (last 16 pages)
-    # Check both line headers and block texts for standard and non-standard layouts
+    # Pass 1: Explicit TOC header in front-matter (prevents "How to use this book" numbered pages from hijacking)
     toc_pages = []
-    # If purely scanned without text, limit discovery to first 12 pages for optimal performance
+    sequential_fallback_page = None
     max_scan_front = min(25 if has_text_layer else 12, total_len)
     for p_no in range(max_scan_front):
         try:
@@ -684,11 +683,11 @@ def _extract_printed_toc(doc) -> List[Tuple[int, str, int, int]]:
                     toc_pages.append(p_no)
                     matched = True
                     break
-                # Also check books without explicit "Contents" title (e.g. Essential Grammar in Use starting with sequential units 1, 2, 3...)
+
+            # Remember first sequential-units page only as fallback if no explicit header exists
+            if not matched and sequential_fallback_page is None:
                 if sum(1 for i in range(1, 8) if any(x.startswith(f"{i} ") or x.startswith(f"{i}.") or x == str(i) for x in lines[:15])) >= 3:
-                    toc_pages.append(p_no)
-                    matched = True
-                    break
+                    sequential_fallback_page = p_no
 
             # If not matched by first 10 lines, inspect blocks (e.g. Head-First / O'Reilly layout)
             if not matched:
@@ -708,6 +707,9 @@ def _extract_printed_toc(doc) -> List[Tuple[int, str, int, int]]:
                 break
         except Exception:
             pass
+
+    if not toc_pages and sequential_fallback_page is not None:
+        toc_pages.append(sequential_fallback_page)
 
     # If not found in front-matter, check back-matter (e.g. Suhrkamp, French/Italian literature layout)
     if not toc_pages and total_len > 15:
