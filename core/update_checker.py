@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.12"
+CURRENT_VERSION = "2.7.13"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.13",
+        "date": "Aktuell",
+        "title": "Performance-Boost: Bis zu 3x schnellere Posteingang-Analyse",
+        "notes": "• Reduziert sequenzielle ISBN-Netzwerkabfragen von bis zu 6 auf maximal 2 Treffer und vermeidet doppelte Katalog-Lookups\n• Beschleunigt den Frontmatter-Scan auf die ersten 8 Seiten (spart Ladezeit bei großen PDFs)",
+    },
     {
         "version": "2.7.12",
         "date": "Aktuell",

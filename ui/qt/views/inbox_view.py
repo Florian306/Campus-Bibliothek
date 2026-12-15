@@ -123,9 +123,9 @@ class InboxAnalysisWorker(QThread):
                     vt, va = extract_visual_title_and_author(doc)
                     extracted_title = vt or ""
                     extracted_author = va or ""
-                    # Grab first 16 pages text for ISBN, impressum, edition, year, and catalog identification
+                    # Grab first 8 pages text for ISBN, impressum, edition, year, and catalog identification
                     front_chunks = []
-                    for p in range(min(16, page_count)):
+                    for p in range(min(8, page_count)):
                         front_chunks.append(doc[p].get_text("text"))
                     front_text = "\n".join(front_chunks)
                     
@@ -172,7 +172,7 @@ class InboxAnalysisWorker(QThread):
                 # pick the ISBN whose catalog title matches the visual/filename title
                 fallback_match = None
                 fallback_isbn = None
-                for cand_isbn in found_isbns[:6]:
+                for cand_isbn in found_isbns[:2]:
                     try:
                         res = resolve_isbn_catalog_multi(f"ISBN {cand_isbn}", self.existing_categories)
                         if res:
@@ -191,7 +191,7 @@ class InboxAnalysisWorker(QThread):
                     catalog_match = fallback_match
                     isbn_str = fallback_isbn
 
-            if not catalog_match:
+            if not catalog_match and not found_isbns:
                 try:
                     catalog_match = resolve_isbn_catalog_multi(combined_lookup_text, self.existing_categories)
                 except Exception:
