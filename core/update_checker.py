@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.14"
+CURRENT_VERSION = "2.7.15"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.15",
+        "date": "Aktuell",
+        "title": "Fix: Live-Fortschrittsanzeige im Posteingang",
+        "notes": "• Behebt einen Attributfehler in der Status-Aktualisierung (self._items), sodass die Live-Schritte (📖 Lese PDF..., 🏛️ Prüfe ISBN..., 🏷️ Fachbereich...) jetzt zuverlässig im Badge angezeigt werden",
+    },
     {
         "version": "2.7.14",
         "date": "Aktuell",

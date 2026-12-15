@@ -1577,7 +1577,7 @@ class InboxView(QWidget):
         self._analysis_thread.start()
 
     def _on_item_step_changed(self, item_id: int, step_text: str) -> None:
-        for row, it in enumerate(self.inbox_items):
+        for row, it in enumerate(self._items):
             if it.get("id") == item_id:
                 cell = self.table.cellWidget(row, 4)
                 if cell:
