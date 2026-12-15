@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.13"
+CURRENT_VERSION = "2.7.14"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.14",
+        "date": "Aktuell",
+        "title": "Posteingang: Live-Fortschrittsanzeige bei der Buchanalyse",
+        "notes": "• Zeigt während der Analyse direkt im Status-Badge an, welcher Schritt gerade läuft (📖 Lese PDF... → 🏛️ Prüfe ISBN... → 🏷️ Fachbereich...)",
+    },
     {
         "version": "2.7.13",
         "date": "Aktuell",

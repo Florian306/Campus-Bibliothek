@@ -69,6 +69,7 @@ from core.cover_manager import extract_and_cache_cover
 class InboxAnalysisWorker(QThread):
     """Background worker analyzing unanalyzed files in the inbox queue without freezing UI."""
     item_analyzed = Signal(int, dict)  # item_id, analyzed_data
+    item_step_changed = Signal(int, str)  # item_id, live status step label
     all_finished = Signal()
 
     def __init__(self, items: List[Dict], existing_categories: List[str], parent=None):
@@ -117,6 +118,7 @@ class InboxAnalysisWorker(QThread):
             found_isbns = [fn_isbn] if fn_isbn else []
 
             if fitz:
+                self.item_step_changed.emit(item_id, "📖 Lese PDF...")
                 try:
                     doc = fitz.open(file_path)
                     page_count = len(doc)
@@ -168,6 +170,7 @@ class InboxAnalysisWorker(QThread):
             # 3. Check bibliographic catalog via ISBN (prioritizing ISBN matching visual title)
             catalog_match = None
             if found_isbns:
+                self.item_step_changed.emit(item_id, "🏛️ Prüfe ISBN...")
                 # If multiple ISBNs found (e.g. imprint lists other books by same author),
                 # pick the ISBN whose catalog title matches the visual/filename title
                 fallback_match = None
@@ -228,6 +231,7 @@ class InboxAnalysisWorker(QThread):
 
             # 4. Classify textbook category if not already resolved by catalog
             if not suggested_cat:
+                self.item_step_changed.emit(item_id, "🏷️ Fachbereich...")
                 multi_cats, confidence, reason = classify_textbook_multi(
                     filename=fn,
                     text=text_snippet or front_text,
@@ -1568,8 +1572,18 @@ class InboxView(QWidget):
         cats = [c[0] for c in get_category_counts()] or STANDARD_CATEGORIES
         self._analysis_thread = InboxAnalysisWorker(items, cats, parent=self)
         self._analysis_thread.item_analyzed.connect(self._on_item_analyzed)
+        self._analysis_thread.item_step_changed.connect(self._on_item_step_changed)
         self._analysis_thread.all_finished.connect(self._on_all_analyzed)
         self._analysis_thread.start()
+
+    def _on_item_step_changed(self, item_id: int, step_text: str) -> None:
+        for row, it in enumerate(self.inbox_items):
+            if it.get("id") == item_id:
+                cell = self.table.cellWidget(row, 4)
+                if cell:
+                    for lbl in cell.findChildren(QLabel):
+                        lbl.setText(step_text)
+                break
 
     def _render_status_badge(self, lay: QLayout, item: Dict) -> None:
         """Renders modern cyber-obsidian status pill into the given layout."""
