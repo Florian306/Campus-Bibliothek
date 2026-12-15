@@ -403,7 +403,7 @@ def _extract_with_fitz(file_path: str) -> Optional[str]:
                     pass
 
             combined = "\n\n".join(extracted_chunks)
-            return combined[:4000] if combined else None
+            return combined[:4000] if combined else ""
         except Exception:
             return None
         finally:
@@ -499,8 +499,8 @@ def extract_pdf_preview_text(file_path: str) -> str:
     """
     if _HAS_FITZ:
         res = _extract_with_fitz(file_path)
-        if res:
-            return res
+        if res is not None:
+            return res or "Kein lesbarer Text."
 
     return _extract_with_pypdf(file_path)
 

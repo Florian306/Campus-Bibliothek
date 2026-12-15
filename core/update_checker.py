@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.15"
+CURRENT_VERSION = "2.7.16"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.16",
+        "date": "Aktuell",
+        "title": "Fix: Hänger bei gescannten PDFs im Posteingang behoben",
+        "notes": "• Verhindert langsamen pypdf-Fallback bei gescannten PDFs ohne Textlayer (bleibt nicht mehr bei 'Lese PDF...' hängen)\n• Vermeidet doppeltes Öffnen der PDF während der Posteingang-Analyse",
+    },
     {
         "version": "2.7.15",
         "date": "Aktuell",

@@ -153,12 +153,13 @@ class InboxAnalysisWorker(QThread):
                 if fn_title:
                     extracted_title = fn_title
 
-            # 2. Extract preview text for faculty AI classification
-            text_snippet = ""
-            try:
-                text_snippet = extract_pdf_preview_text(file_path)
-            except Exception:
-                pass
+            # 2. Reuse already-extracted front_text when PyMuPDF succeeded (avoids double-open & pypdf hang on scans)
+            text_snippet = front_text[:4000] if fitz else ""
+            if not fitz:
+                try:
+                    text_snippet = extract_pdf_preview_text(file_path)
+                except Exception:
+                    pass
 
             combined_lookup_text = f"{fn}\n{front_text}\n{text_snippet}"
 
