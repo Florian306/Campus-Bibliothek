@@ -191,13 +191,13 @@ class PdfExtractDialog(QDialog):
         self.tree_toc.header().setSectionResizeMode(0, QHeaderView.Stretch)
         self.tree_toc.header().setSectionResizeMode(1, QHeaderView.ResizeToContents)
         self.tree_toc.header().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.tree_toc.setSelectionMode(QTreeWidget.ExtendedSelection)
         
-        # Connect both single-click and double-click / selection changed for maximum ease of use
-        self.tree_toc.itemClicked.connect(self._on_toc_item_selected)
-        self.tree_toc.currentItemChanged.connect(lambda cur, prev: self._on_toc_item_selected(cur) if cur else None)
+        # Multi-selection support: 1 chapter = single extract, N chapters = separate PDFs
+        self.tree_toc.itemSelectionChanged.connect(self._on_toc_selection_changed)
         left_layout.addWidget(self.tree_toc)
 
-        lbl_hint = QLabel("💡 1 Klick auf ein Kapitel wählt den gesamten Bereich & benennt die Datei automatisch.")
+        lbl_hint = QLabel("💡 Klick: 1 Kapitel • Strg/Shift-Klick: Mehrere Kapitel auswählen (werden jeweils getrennt gespeichert).")
         lbl_hint.setFont(QFont("Segoe UI", 8))
         lbl_hint.setStyleSheet("color: #6E7681;")
         lbl_hint.setWordWrap(True)
@@ -547,6 +547,49 @@ class PdfExtractDialog(QDialog):
         end_page = max(start_page, min(end_page, self.total_pages))
         return end_page
 
+    def _get_selected_toc_chapters(self) -> List[Tuple[int, int, int, str]]:
+        """Returns list of (idx, start_page, end_page, title) for all selected TOC items."""
+        selected = []
+        for item in self.tree_toc.selectedItems():
+            data = item.data(0, Qt.UserRole)
+            if data and len(data) == 4:
+                selected.append(data)
+        selected.sort(key=lambda x: (x[1], x[0]))
+        return selected
+
+    def _on_toc_selection_changed(self) -> None:
+        """Handles single or multi-chapter selection in the TOC tree."""
+        chapters = self._get_selected_toc_chapters()
+        if not chapters:
+            return
+        if len(chapters) == 1:
+            self.input_pages.setEnabled(True)
+            self.input_filename.setEnabled(True)
+            self.btn_extract.setText("  ✂ Jetzt extrahieren")
+            self._on_toc_item_selected(self.tree_toc.selectedItems()[0])
+            return
+
+        # Multi-chapter selection: each chapter will be saved as its own separate PDF
+        total_pages_sum = sum(max(1, end_p - start_p + 1) for _, start_p, end_p, _ in chapters)
+        self.input_pages.blockSignals(True)
+        self.input_pages.setText(f"{len(chapters)} Kapitel ausgewählt")
+        self.input_pages.blockSignals(False)
+        self.input_pages.setEnabled(False)
+
+        self.input_filename.setText(f"({len(chapters)} getrennte PDF-Dateien)")
+        self.input_filename.setEnabled(False)
+
+        self.lbl_selected_status.setText(f"✓ {len(chapters)} Kapitel ({total_pages_sum} S.) – getrennt speichern")
+        self.lbl_selected_status.setStyleSheet("""
+            background-color: #12281D;
+            color: #3FB950;
+            border: 1px solid #238636;
+            border-radius: 4px;
+            padding: 6px 12px;
+        """)
+        self.btn_extract.setText(f"  ✂ {len(chapters)} Kapitel getrennt extrahieren")
+        self.btn_extract.setEnabled(True)
+
     def _on_toc_item_selected(self, item: QTreeWidgetItem) -> None:
         """Calculates page span for clicked chapter, updates input and auto-generates clean filename."""
         data = item.data(0, Qt.UserRole)
@@ -602,6 +645,11 @@ class PdfExtractDialog(QDialog):
             self.chk_on_desk.setChecked(False)
 
     def _on_extract_clicked(self) -> None:
+        selected_chapters = self._get_selected_toc_chapters()
+        if len(selected_chapters) > 1:
+            self._extract_selected_chapters_separately(selected_chapters)
+            return
+
         pages = parse_page_ranges(self.input_pages.text(), self.total_pages)
         if not pages:
             QMessageBox.warning(self, "Ungültige Auswahl", "Bitte gib mindestens eine gültige Seitenzahl an.")
@@ -678,6 +726,89 @@ class PdfExtractDialog(QDialog):
             open_pdf_in_edge(target_path)
         elif msg_box.clickedButton() == btn_show_folder:
             subprocess.run(["explorer", "/select,", os.path.normpath(target_path)])
+
+        self.accept()
+
+    def _extract_selected_chapters_separately(self, chapters: List[Tuple[int, int, int, str]]) -> None:
+        """Extracts each selected TOC chapter into its own separate PDF file."""
+        default_dir = get_books_storage_dir()
+        target_dir = QFileDialog.getExistingDirectory(
+            self,
+            f"Zielordner für {len(chapters)} getrennte Kapitel-PDFs wählen",
+            default_dir,
+        )
+        if not target_dir:
+            return
+
+        bid = str(self.book.get("id", ""))
+        attach = self.chk_attach_book.isChecked()
+        put_on_desk = self.chk_on_desk.isChecked()
+        add_to_lib = self.chk_add_library.isChecked()
+
+        saved_files: List[str] = []
+        failed: List[str] = []
+        used_names = set()
+
+        for _idx, start_p, end_p, title in chapters:
+            pages = list(range(start_p, end_p + 1))
+            clean_title = re.sub(r'[\r\n\t]+', ' ', title).strip()
+            clean_title = re.sub(r'^[0-9\.\s_-]+', '', clean_title).strip() or clean_title
+            clean_title = re.sub(r'[\\/*?:"<>|]', "", clean_title)[:60].strip()
+
+            base_name = f"{self._default_base_stem} - {clean_title}" if clean_title else f"{self._default_base_stem} (S. {start_p}-{end_p})"
+            out_name = f"{base_name}.pdf"
+            counter = 2
+            while out_name.lower() in used_names:
+                out_name = f"{base_name} ({counter}).pdf"
+                counter += 1
+            used_names.add(out_name.lower())
+
+            target_path = os.path.join(target_dir, out_name)
+            success, _msg = extract_pdf_pages(self.source_path, pages, target_path)
+            if not success:
+                failed.append(title)
+                continue
+
+            saved_files.append(target_path)
+
+            if attach and bid:
+                p_range_str = str(start_p) if start_p == end_p else f"{start_p}-{end_p}"
+                f_size = os.path.getsize(target_path) if os.path.isfile(target_path) else 0
+                add_book_extract(
+                    parent_book_id=bid,
+                    title=os.path.splitext(out_name)[0],
+                    file_path=target_path,
+                    page_range=p_range_str,
+                    page_count=len(pages),
+                    file_size=f_size,
+                    on_desk=put_on_desk,
+                )
+
+            if add_to_lib:
+                try:
+                    index_single_book_file(target_path)
+                except Exception:
+                    pass
+
+        summary = f"✓ {len(saved_files)} von {len(chapters)} Kapiteln wurden jeweils getrennt als eigene PDF gespeichert."
+        if attach and bid and saved_files:
+            summary += f"\n\n📎 Alle Kapitel wurden an '{self.book.get('title', 'Dokument')}' angehängt."
+            if put_on_desk:
+                summary += " Und auf den Schreibtisch gelegt."
+        if failed:
+            summary += f"\n\n⚠️ Fehlgeschlagen ({len(failed)}): {', '.join(failed[:3])}"
+
+        msg_box = QMessageBox(self)
+        msg_box.setWindowTitle("Kapitel-Extraktion abgeschlossen")
+        msg_box.setIcon(QMessageBox.Information)
+        msg_box.setText(summary)
+        btn_folder = msg_box.addButton("📂 Zielordner öffnen", QMessageBox.ActionRole)
+        btn_folder.setStyleSheet("background-color: #1F6FEB; color: #FFFFFF; font-weight: bold; padding: 6px 14px; border-radius: 4px;")
+        msg_box.addButton("Schließen", QMessageBox.AcceptRole)
+        msg_box.exec()
+
+        if msg_box.clickedButton() == btn_folder:
+            subprocess.run(["explorer", os.path.normpath(target_dir)])
 
         self.accept()
 

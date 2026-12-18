@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.21"
+CURRENT_VERSION = "2.7.22"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.22",
+        "date": "Aktuell",
+        "title": "Neu: Mehrfachauswahl im Seiten-Extrahieren-Dialog (getrennte PDFs)",
+        "notes": "• Im Inhaltsverzeichnis (TOC) lassen sich jetzt per Strg- oder Shift-Klick mehrere Kapitel gleichzeitig markieren\n• Jedes markierte Kapitel wird automatisch als eigene, getrennte PDF im gewählten Zielordner gespeichert (inkl. optionalem Anheften ans Buch / Schreibtisch)",
+    },
     {
         "version": "2.7.21",
         "date": "Aktuell",
