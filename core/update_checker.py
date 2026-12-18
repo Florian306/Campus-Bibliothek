@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.22"
+CURRENT_VERSION = "2.7.23"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.23",
+        "date": "Aktuell",
+        "title": "Neu: Extrahierte Studienbrief-Kapitel direkt in Modulen/Ordnern anzeigen",
+        "notes": "• Beim Extrahieren aus einem Studienbrief ist 'In Studienbriefe & Skripte anzeigen' jetzt standardmäßig aktiv\n• Neues Ziel-Ordner-Dropdown im Extrahieren-Dialog (z. B. '3A / LE1 / Kap 1'), sodass extrahierte Kapitel sofort im gewünschten Modul/Ordner erscheinen",
+    },
     {
         "version": "2.7.22",
         "date": "Aktuell",

@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
     QProgressDialog,
     QApplication,
     QInputDialog,
+    QComboBox,
 )
 
 from core.pdf_tools import (
@@ -42,7 +43,14 @@ from core.pdf_tools import (
 )
 from core.config import get_books_storage_dir
 from core.delta_scanner import index_single_book_file
-from core.library_db import open_pdf_in_edge, add_book_extract
+from core.library_db import (
+    open_pdf_in_edge,
+    add_book_extract,
+    set_book_doc_type,
+    get_study_folders,
+    get_study_folder_book_map,
+    assign_book_to_study_folder,
+)
 from ai.pdf_extractor import extract_pdf_toc
 from ui.qt.icons import create_vector_icon
 from ui.qt.theme import NoFocusItemDelegate
@@ -397,11 +405,66 @@ class PdfExtractDialog(QDialog):
 
         self.chk_attach_book.toggled.connect(self._on_attach_toggled)
 
-        self.chk_add_library = QCheckBox("📥 Als eigenständiges Buch in Campus Library aufnehmen")
-        self.chk_add_library.setChecked(False)
-        self.chk_add_library.setFont(QFont("Segoe UI", 8))
-        self.chk_add_library.setStyleSheet("color: #8B949E; border: none;")
+        self._is_study_script = (self.book.get("doc_type") == "study_script")
+        self.combo_study_folder: Optional[QComboBox] = None
+
+        add_lib_label = (
+            "📥 In 'Studienbriefe & Skripte' anzeigen (als eigener Eintrag)"
+            if self._is_study_script
+            else "📥 Als eigenständiges Buch in Campus Library aufnehmen"
+        )
+        self.chk_add_library = QCheckBox(add_lib_label)
+        self.chk_add_library.setChecked(self._is_study_script)
+        self.chk_add_library.setFont(QFont("Segoe UI", 8, QFont.Bold if self._is_study_script else QFont.Normal))
+        self.chk_add_library.setStyleSheet(f"color: {'#3FB950' if self._is_study_script else '#8B949E'}; border: none;")
         opt_layout.addWidget(self.chk_add_library)
+
+        if self._is_study_script:
+            folder_row = QHBoxLayout()
+            folder_row.setContentsMargins(18, 0, 0, 0)
+            folder_row.setSpacing(6)
+            lbl_f = QLabel("Ziel-Ordner:")
+            lbl_f.setFont(QFont("Segoe UI", 8))
+            lbl_f.setStyleSheet("color: #8B949E; border: none;")
+            folder_row.addWidget(lbl_f)
+
+            self.combo_study_folder = QComboBox()
+            self.combo_study_folder.setFixedHeight(28)
+            self.combo_study_folder.setStyleSheet("""
+                QComboBox {
+                    background-color: #0A0E18;
+                    border: 1px solid #283750;
+                    border-radius: 4px;
+                    color: #E6EDF3;
+                    padding: 0 8px;
+                    font-size: 11px;
+                }
+            """)
+            self.combo_study_folder.addItem("— Nicht zugeordnet —", None)
+            folders = get_study_folders()
+            f_map = {f["id"]: f for f in folders}
+            parent_fid = get_study_folder_book_map().get(str(self.book.get("id", "")))
+            preselect_idx = 0
+
+            def _fmt_path(fid: int) -> str:
+                parts, curr, seen = [], f_map.get(fid), set()
+                while curr and curr["id"] not in seen:
+                    seen.add(curr["id"])
+                    parts.append(curr["name"])
+                    pid = curr.get("parent_id")
+                    curr = f_map.get(pid) if pid is not None else None
+                return " / ".join(reversed(parts))
+
+            for f in folders:
+                fid = f["id"]
+                self.combo_study_folder.addItem(f"📁 {_fmt_path(fid)}", fid)
+                if parent_fid is not None and fid == parent_fid:
+                    preselect_idx = self.combo_study_folder.count() - 1
+
+            self.combo_study_folder.setCurrentIndex(preselect_idx)
+            self.chk_add_library.toggled.connect(self.combo_study_folder.setEnabled)
+            folder_row.addWidget(self.combo_study_folder, 1)
+            opt_layout.addLayout(folder_row)
 
         right_layout.addWidget(opt_box)
         right_layout.addStretch()
@@ -697,12 +760,21 @@ class PdfExtractDialog(QDialog):
                 if put_on_desk:
                     msg += " Und auf den Schreibtisch gelegt."
 
-        # 2. Optionally index into library database as standalone book
+        # 2. Optionally index into library database as standalone book / study_script
         if self.chk_add_library.isChecked():
             try:
                 indexed = index_single_book_file(target_path)
                 if indexed:
-                    msg += f"\n\n✓ Auch als eigenständiges Buch in Campus-Bibliothek aufgenommen unter '{indexed.get('categories_str', 'Allgemein')}'."
+                    if self._is_study_script:
+                        new_bid = str(indexed["id"])
+                        set_book_doc_type(new_bid, "study_script")
+                        if self.combo_study_folder is not None:
+                            target_fid = self.combo_study_folder.currentData()
+                            if target_fid is not None:
+                                assign_book_to_study_folder(new_bid, target_fid)
+                        msg += "\n\n✓ Auch in 'Studienbriefe & Vorlesungsskripte' aufgenommen."
+                    else:
+                        msg += f"\n\n✓ Auch als eigenständiges Buch in Campus-Bibliothek aufgenommen unter '{indexed.get('categories_str', 'Allgemein')}'."
             except Exception as e:
                 msg += f"\n\n(Hinweis: Konnte nicht in DB indiziert werden: {e})"
 
@@ -786,7 +858,14 @@ class PdfExtractDialog(QDialog):
 
             if add_to_lib:
                 try:
-                    index_single_book_file(target_path)
+                    indexed = index_single_book_file(target_path)
+                    if indexed and self._is_study_script:
+                        new_bid = str(indexed["id"])
+                        set_book_doc_type(new_bid, "study_script")
+                        if self.combo_study_folder is not None:
+                            target_fid = self.combo_study_folder.currentData()
+                            if target_fid is not None:
+                                assign_book_to_study_folder(new_bid, target_fid)
                 except Exception:
                     pass
 
