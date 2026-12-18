@@ -400,6 +400,32 @@ def init_library_schema() -> None:
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_books_filename ON books(filename);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_books_filesize ON books(file_size);")
 
+        # Study script modules & nested folders
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS study_folders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                parent_id INTEGER DEFAULT NULL,
+                kind TEXT NOT NULL DEFAULT 'module',
+                sort_order INTEGER DEFAULT 0,
+                created_at REAL NOT NULL,
+                FOREIGN KEY (parent_id) REFERENCES study_folders(id) ON DELETE CASCADE
+            );
+            """
+        )
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS study_folder_items (
+                book_id TEXT PRIMARY KEY,
+                folder_id INTEGER NOT NULL,
+                FOREIGN KEY (folder_id) REFERENCES study_folders(id) ON DELETE CASCADE
+            );
+            """
+        )
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_study_folders_parent ON study_folders(parent_id);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_study_folder_items_fid ON study_folder_items(folder_id);")
+
         # Auto-classify study guides / scripts (skip manually classified rows)
         try:
             cursor.execute(
@@ -3199,5 +3225,106 @@ def check_inbox_duplicate(
         return ""
     except Exception:
         return ""
+
+
+# --- Study Script Modules & Nested Folders ---
+
+def get_study_folders() -> List[Dict[str, Any]]:
+    """Returns all study modules and nested folders ordered by hierarchy and name."""
+    with _db_lock:
+        conn = _get_connection()
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT id, name, parent_id, kind, sort_order, created_at
+            FROM study_folders
+            ORDER BY sort_order ASC, LOWER(name) ASC;
+            """
+        )
+        return [dict(r) for r in cur.fetchall()]
+
+
+def create_study_folder(name: str, parent_id: Optional[int] = None, kind: str = "module") -> Optional[int]:
+    """Creates a new study module (top-level) or folder (nested)."""
+    clean_name = (name or "").strip()
+    if not clean_name:
+        return None
+    if parent_id is not None:
+        kind = "folder"
+    with _db_lock:
+        conn = _get_connection()
+        cur = conn.cursor()
+        cur.execute(
+            """
+            INSERT INTO study_folders (name, parent_id, kind, sort_order, created_at)
+            VALUES (?, ?, ?, 0, ?);
+            """,
+            (clean_name, parent_id, kind, time.time()),
+        )
+        conn.commit()
+        return cur.lastrowid
+
+
+def rename_study_folder(folder_id: int, new_name: str) -> None:
+    """Renames an existing study module or folder."""
+    clean_name = (new_name or "").strip()
+    if not clean_name:
+        return
+    with _db_lock:
+        conn = _get_connection()
+        cur = conn.cursor()
+        cur.execute("UPDATE study_folders SET name = ? WHERE id = ?;", (clean_name, folder_id))
+        conn.commit()
+
+
+def delete_study_folder(folder_id: int) -> None:
+    """Recursively deletes a study module/folder and unassigns its documents (documents stay intact)."""
+    with _db_lock:
+        conn = _get_connection()
+        cur = conn.cursor()
+        # Collect full subtree IDs
+        to_delete = [folder_id]
+        idx = 0
+        while idx < len(to_delete):
+            curr = to_delete[idx]
+            idx += 1
+            cur.execute("SELECT id FROM study_folders WHERE parent_id = ?;", (curr,))
+            for r in cur.fetchall():
+                to_delete.append(r["id"])
+        placeholders = ",".join("?" for _ in to_delete)
+        cur.execute(f"DELETE FROM study_folder_items WHERE folder_id IN ({placeholders});", to_delete)
+        cur.execute(f"DELETE FROM study_folders WHERE id IN ({placeholders});", to_delete)
+        conn.commit()
+
+
+def assign_book_to_study_folder(book_id: str, folder_id: Optional[int]) -> None:
+    """Assigns a study script to a module/folder, or removes its assignment if folder_id is None."""
+    if not book_id:
+        return
+    with _db_lock:
+        conn = _get_connection()
+        cur = conn.cursor()
+        if folder_id is None:
+            cur.execute("DELETE FROM study_folder_items WHERE book_id = ?;", (book_id,))
+        else:
+            cur.execute(
+                """
+                INSERT INTO study_folder_items (book_id, folder_id)
+                VALUES (?, ?)
+                ON CONFLICT(book_id) DO UPDATE SET folder_id = excluded.folder_id;
+                """,
+                (book_id, folder_id),
+            )
+        conn.commit()
+
+
+def get_study_folder_book_map() -> Dict[str, int]:
+    """Returns mapping {book_id: folder_id} for all assigned study scripts."""
+    with _db_lock:
+        conn = _get_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT book_id, folder_id FROM study_folder_items;")
+        return {r["book_id"]: r["folder_id"] for r in cur.fetchall()}
+
 
 

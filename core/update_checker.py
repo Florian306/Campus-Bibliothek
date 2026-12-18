@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.19"
+CURRENT_VERSION = "2.7.20"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.20",
+        "date": "Aktuell",
+        "title": "Neu: Module & verschachtelte Ordner für Studienbriefe & Skripte",
+        "notes": "• Neue Modul- & Ordner-Seitenleiste in 'Studienbriefe & Vorlesungsskripte' zum Anlegen von Modulen (z. B. Modul 3A) und beliebig verschachtelten Unterordnern\n• Studienbriefe lassen sich einzeln oder per Mehrfachauswahl per Rechtsklick in Module/Ordner verschieben und direkt danach filtern",
+    },
     {
         "version": "2.7.19",
         "date": "Aktuell",

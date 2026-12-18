@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 from ui.qt.components.book_card import BookCard
 from ui.qt.components.category_chips import CategoryChipsBar
 from ui.qt.components.fulltext_search_overlay import FullTextSearchOverlay
+from ui.qt.components.study_folders_sidebar import StudyFoldersSidebar
 from ui.qt.icons import create_vector_icon, create_vector_pixmap
 from ui.qt.theme import NoFocusItemDelegate
 from core.library_db import (
@@ -46,6 +47,9 @@ from core.library_db import (
     delete_book,
     set_book_doc_type,
     resolve_and_heal_book_path,
+    assign_book_to_study_folder,
+    get_study_folder_book_map,
+    create_study_folder,
 )
 from core.config import load_config
 from ui.qt.dialogs.pdf_reader_dialog import PdfReaderDialog
@@ -76,6 +80,9 @@ class CatalogView(QWidget):
         self.sort_mode = "title_asc"
         self.active_letter: str = "Alle"
         self._letter_buttons: Dict[str, QPushButton] = {}
+        self.active_study_folder: object = "all"
+        self._study_folder_map: Dict[str, int] = {}
+        self.study_sidebar: Optional[StudyFoldersSidebar] = None
 
         # Shelf cards cache
         self.cards_dict: Dict[str, BookCard] = {}
@@ -396,7 +403,18 @@ class CatalogView(QWidget):
         self.fts_overlay.open_reader_requested.connect(self._on_fts_open_requested)
         self.stacked_views.addWidget(self.fts_overlay)
 
-        main_layout.addWidget(self.stacked_views)
+        if self.mode == "study_scripts":
+            body_row = QHBoxLayout()
+            body_row.setContentsMargins(0, 0, 0, 0)
+            body_row.setSpacing(12)
+            self.study_sidebar = StudyFoldersSidebar(self)
+            self.study_sidebar.filter_changed.connect(self._on_study_folder_selected)
+            self.study_sidebar.folders_changed.connect(self.load_data)
+            body_row.addWidget(self.study_sidebar)
+            body_row.addWidget(self.stacked_views, 1)
+            main_layout.addLayout(body_row, 1)
+        else:
+            main_layout.addWidget(self.stacked_views)
 
         # -------------------------------------------------------------
         # 4. Action / Status Footer
@@ -519,8 +537,15 @@ class CatalogView(QWidget):
 
         unit = "Studienbriefe" if self.mode == "study_scripts" else "Bücher"
         self.lbl_badge_total.setText(f"{total_cnt} {unit}")
+        if self.mode == "study_scripts" and self.study_sidebar:
+            self._study_folder_map = get_study_folder_book_map()
+            self.study_sidebar.reload(total_cnt, self._study_folder_map, current_ids)
         self._update_merge_button_label()
         self._update_letter_bar_styles()
+        self.apply_filter()
+
+    def _on_study_folder_selected(self, folder_filter: object) -> None:
+        self.active_study_folder = folder_filter
         self.apply_filter()
 
     def _set_view_mode(self, mode: str) -> None:
@@ -714,6 +739,20 @@ class CatalogView(QWidget):
     def apply_filter(self) -> None:
         """Instant filtering (<2ms) across category, initial letter, search term, and sort mode."""
         books = list(self.master_books)
+
+        if self.mode == "study_scripts" and self.study_sidebar and self.active_study_folder != "all":
+            if self.active_study_folder == "unassigned":
+                valid_fids = {f["id"] for f in self.study_sidebar.get_all_folders()}
+                books = [
+                    b for b in books
+                    if self._study_folder_map.get(str(b["id"])) not in valid_fids
+                ]
+            elif isinstance(self.active_study_folder, int):
+                allowed_fids = self.study_sidebar.get_subtree_ids(self.active_study_folder)
+                books = [
+                    b for b in books
+                    if self._study_folder_map.get(str(b["id"])) in allowed_fids
+                ]
 
         if self.current_category != "Alle":
             target = self.current_category
@@ -1378,6 +1417,25 @@ class CatalogView(QWidget):
         # Classification Switcher
         current_dtype = book.get("doc_type") or "book"
         if current_dtype == "study_script":
+            if self.mode == "study_scripts" and self.study_sidebar:
+                target_ids = list(self.selected_book_ids) if (book_id in self.selected_book_ids and len(self.selected_book_ids) > 1) else [book_id]
+                move_label = f"📁 In Modul / Ordner verschieben ({len(target_ids)})" if len(target_ids) > 1 else "📁 In Modul / Ordner verschieben"
+                folder_menu = menu.addMenu(move_label)
+                all_folders = self.study_sidebar.get_all_folders()
+                if all_folders:
+                    for f in all_folders:
+                        fid = f["id"]
+                        path_txt = self.study_sidebar.get_folder_display_path(fid)
+                        prefix = "📦 " if f.get("parent_id") is None and f.get("kind") == "module" else "📁 "
+                        act_f = folder_menu.addAction(f"{prefix}{path_txt}")
+                        act_f.triggered.connect(lambda _=False, tids=target_ids, target_fid=fid: self._assign_scripts_to_folder(tids, target_fid))
+                    folder_menu.addSeparator()
+                act_new_mod = folder_menu.addAction("➕ Neues Modul anlegen & zuordnen...")
+                act_new_mod.triggered.connect(lambda _=False, tids=target_ids: self._create_module_and_assign(tids))
+                if any(str(tid) in self._study_folder_map for tid in target_ids):
+                    act_unassign = folder_menu.addAction("✖ Aus Modul / Ordner entfernen")
+                    act_unassign.triggered.connect(lambda _=False, tids=target_ids: self._assign_scripts_to_folder(tids, None))
+
             act_reclass = menu.addAction(create_vector_icon("library", "#58A6FF", 14), "Als Fachbuch einordnen")
             act_reclass.triggered.connect(lambda: self._reclassify_doc(book_id, "book"))
         else:
@@ -1426,6 +1484,19 @@ class CatalogView(QWidget):
             card.deleteLater()
         self.data_changed.emit()
         self.load_data()
+
+    def _assign_scripts_to_folder(self, book_ids: List[str], folder_id: Optional[int]) -> None:
+        for bid in book_ids:
+            assign_book_to_study_folder(str(bid), folder_id)
+        self.load_data()
+
+    def _create_module_and_assign(self, book_ids: List[str]) -> None:
+        from PySide6.QtWidgets import QInputDialog
+        name, ok = QInputDialog.getText(self, "Neues Modul anlegen", "Name des Moduls (z. B. Modul 3A):")
+        if ok and name.strip():
+            new_fid = create_study_folder(name.strip(), parent_id=None, kind="module")
+            if new_fid:
+                self._assign_scripts_to_folder(book_ids, new_fid)
 
     def _extract_book_pages(self, book: Dict[str, Any]) -> None:
         from ui.qt.dialogs.pdf_extract_dialog import PdfExtractDialog
