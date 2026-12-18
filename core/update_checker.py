@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.20"
+CURRENT_VERSION = "2.7.21"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.21",
+        "date": "Aktuell",
+        "title": "Fix: Modul- & Ordner-Baumansicht in Studienbriefen",
+        "notes": "• Korrigiert den DB-Verbindungsaufruf (get_db_connection / _db_write_lock) in den study_folders-Funktionen, sodass angelegte Module und Ordner sofort in der Seitenleiste erscheinen",
+    },
     {
         "version": "2.7.20",
         "date": "Aktuell",

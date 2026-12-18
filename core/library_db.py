@@ -3231,17 +3231,16 @@ def check_inbox_duplicate(
 
 def get_study_folders() -> List[Dict[str, Any]]:
     """Returns all study modules and nested folders ordered by hierarchy and name."""
-    with _db_lock:
-        conn = _get_connection()
-        cur = conn.cursor()
-        cur.execute(
-            """
-            SELECT id, name, parent_id, kind, sort_order, created_at
-            FROM study_folders
-            ORDER BY sort_order ASC, LOWER(name) ASC;
-            """
-        )
-        return [dict(r) for r in cur.fetchall()]
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute(
+        """
+        SELECT id, name, parent_id, kind, sort_order, created_at
+        FROM study_folders
+        ORDER BY sort_order ASC, LOWER(name) ASC;
+        """
+    )
+    return [dict(r) for r in cur.fetchall()]
 
 
 def create_study_folder(name: str, parent_id: Optional[int] = None, kind: str = "module") -> Optional[int]:
@@ -3251,8 +3250,8 @@ def create_study_folder(name: str, parent_id: Optional[int] = None, kind: str = 
         return None
     if parent_id is not None:
         kind = "folder"
-    with _db_lock:
-        conn = _get_connection()
+    with _db_write_lock:
+        conn = get_db_connection()
         cur = conn.cursor()
         cur.execute(
             """
@@ -3270,8 +3269,8 @@ def rename_study_folder(folder_id: int, new_name: str) -> None:
     clean_name = (new_name or "").strip()
     if not clean_name:
         return
-    with _db_lock:
-        conn = _get_connection()
+    with _db_write_lock:
+        conn = get_db_connection()
         cur = conn.cursor()
         cur.execute("UPDATE study_folders SET name = ? WHERE id = ?;", (clean_name, folder_id))
         conn.commit()
@@ -3279,8 +3278,8 @@ def rename_study_folder(folder_id: int, new_name: str) -> None:
 
 def delete_study_folder(folder_id: int) -> None:
     """Recursively deletes a study module/folder and unassigns its documents (documents stay intact)."""
-    with _db_lock:
-        conn = _get_connection()
+    with _db_write_lock:
+        conn = get_db_connection()
         cur = conn.cursor()
         # Collect full subtree IDs
         to_delete = [folder_id]
@@ -3301,8 +3300,8 @@ def assign_book_to_study_folder(book_id: str, folder_id: Optional[int]) -> None:
     """Assigns a study script to a module/folder, or removes its assignment if folder_id is None."""
     if not book_id:
         return
-    with _db_lock:
-        conn = _get_connection()
+    with _db_write_lock:
+        conn = get_db_connection()
         cur = conn.cursor()
         if folder_id is None:
             cur.execute("DELETE FROM study_folder_items WHERE book_id = ?;", (book_id,))
@@ -3320,11 +3319,10 @@ def assign_book_to_study_folder(book_id: str, folder_id: Optional[int]) -> None:
 
 def get_study_folder_book_map() -> Dict[str, int]:
     """Returns mapping {book_id: folder_id} for all assigned study scripts."""
-    with _db_lock:
-        conn = _get_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT book_id, folder_id FROM study_folder_items;")
-        return {r["book_id"]: r["folder_id"] for r in cur.fetchall()}
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute("SELECT book_id, folder_id FROM study_folder_items;")
+    return {r["book_id"]: r["folder_id"] for r in cur.fetchall()}
 
 
 
