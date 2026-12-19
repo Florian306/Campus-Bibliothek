@@ -61,9 +61,10 @@ class TocLoaderThread(QThread):
     """Background worker to extract Table of Contents without blocking dialog render."""
     finished_toc = Signal(list)
 
-    def __init__(self, file_path: str):
+    def __init__(self, file_path: str, force_rescan: bool = False):
         super().__init__()
         self.file_path = file_path
+        self.force_rescan = force_rescan
         self._is_cancelled = False
 
     def cancel(self):
@@ -71,7 +72,11 @@ class TocLoaderThread(QThread):
 
     def run(self):
         try:
-            items = extract_pdf_toc(self.file_path) if self.file_path and os.path.exists(self.file_path) else []
+            items = (
+                extract_pdf_toc(self.file_path, force_rescan=self.force_rescan)
+                if self.file_path and os.path.exists(self.file_path)
+                else []
+            )
         except Exception:
             items = []
         if not self._is_cancelled:
@@ -396,12 +401,41 @@ class QuickLookDialog(QDialog):
 
         main_layout.addLayout(right_col, stretch=1)
 
+    def _clear_toc_layout(self) -> None:
+        """Safely removes all child widgets/layouts from the TOC tab before repopulating."""
+        while self.toc_layout.count():
+            child = self.toc_layout.takeAt(0)
+            if child.widget():
+                child.widget().deleteLater()
+            elif child.layout():
+                sub = child.layout()
+                while sub.count():
+                    sc = sub.takeAt(0)
+                    if sc.widget():
+                        sc.widget().deleteLater()
+        self.lbl_toc_status = None
+
+    def _rescan_toc(self) -> None:
+        """Forces a deep rescan of the PDF TOC (ignoring broken bookmarks and resolving real page numbers)."""
+        path = self.book.get("file_path", "")
+        if not path or not os.path.exists(path):
+            return
+        if self._toc_thread and self._toc_thread.isRunning():
+            self._toc_thread.cancel()
+        self._clear_toc_layout()
+        self.lbl_toc_status = QLabel("🔄 Scanne Inhaltsverzeichnis & ermittle echte Seitenzahlen...")
+        self.lbl_toc_status.setAlignment(Qt.AlignCenter)
+        self.lbl_toc_status.setStyleSheet("color: #58A6FF; padding: 30px; font-size: 12px; font-weight: 600;")
+        self.toc_layout.addWidget(self.lbl_toc_status)
+        self._toc_thread = TocLoaderThread(path, force_rescan=True)
+        _retain_ql_worker(self._toc_thread)
+        self._toc_thread.finished_toc.connect(self._on_toc_loaded)
+        self._toc_thread.start()
+
     def _on_toc_loaded(self, toc_items: list) -> None:
         """Called when background TOC extraction finishes. Updates the tree smoothly."""
         self._cached_toc = toc_items
-        if hasattr(self, "lbl_toc_status") and self.lbl_toc_status:
-            self.lbl_toc_status.deleteLater()
-            self.lbl_toc_status = None
+        self._clear_toc_layout()
 
         if toc_items:
             self.tree_toc = QTreeWidget()
@@ -487,6 +521,28 @@ class QuickLookDialog(QDialog):
                     border-color: #388BFD;
                 }
             """)
+            btn_rescan = QPushButton("🔄 Neu scannen")
+            btn_rescan.setCursor(Qt.PointingHandCursor)
+            btn_rescan.setToolTip("Ignoriert fehlerhafte PDF-Lesezeichen und ermittelt die echten Seitenzahlen neu")
+            btn_rescan.setStyleSheet("""
+                QPushButton {
+                    background-color: #161E2E;
+                    color: #8B949E;
+                    border: 1px solid #26334A;
+                    border-radius: 5px;
+                    padding: 4px 10px;
+                    font-size: 11px;
+                    font-weight: 600;
+                }
+                QPushButton:hover {
+                    background-color: #1F2B40;
+                    border-color: #58A6FF;
+                    color: #FFFFFF;
+                }
+            """)
+            btn_rescan.clicked.connect(self._rescan_toc)
+            hint_row.addWidget(btn_rescan)
+
             btn_jump.clicked.connect(self._jump_selected_chapter)
             hint_row.addWidget(btn_jump)
             self.toc_layout.addLayout(hint_row)
@@ -498,6 +554,10 @@ class QuickLookDialog(QDialog):
             lbl_no_toc.setAlignment(Qt.AlignCenter)
             lbl_no_toc.setStyleSheet("color: #8B949E; padding: 30px; font-size: 12px;")
             self.toc_layout.addWidget(lbl_no_toc)
+            btn_rescan_empty = QPushButton("🔄 Inhaltsverzeichnis erneut scannen")
+            btn_rescan_empty.setCursor(Qt.PointingHandCursor)
+            btn_rescan_empty.clicked.connect(self._rescan_toc)
+            self.toc_layout.addWidget(btn_rescan_empty, alignment=Qt.AlignCenter)
             self.tabs.setTabText(0, "Inhaltsverzeichnis (0)")
             self.tabs.setTabIcon(0, create_vector_icon("notes", "#8B949E", 14))
 

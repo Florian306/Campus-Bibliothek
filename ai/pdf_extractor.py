@@ -1045,20 +1045,88 @@ def _extract_printed_toc(doc) -> List[Tuple[int, str, int, int]]:
 _TOC_CACHE: dict = {}
 
 
-def extract_pdf_toc(file_path: str) -> List[Tuple]:
+def _is_toc_pages_broken(entries: List[Tuple]) -> bool:
+    """Detects broken publisher bookmarks where most entries point to the same page (e.g. S. 1)."""
+    if len(entries) < 4:
+        return False
+    page_counts: dict = {}
+    for e in entries:
+        p = int(e[2]) if len(e) >= 3 else 0
+        page_counts[p] = page_counts.get(p, 0) + 1
+    max_same = max(page_counts.values()) if page_counts else 0
+    return (max_same / len(entries)) >= 0.5
+
+
+def _repair_toc_pages_by_title_scan(doc, entries: List[Tuple]) -> List[Tuple]:
+    """Resolves real 1-indexed PDF pages for TOC entries with broken page numbers via monotonic title scan."""
+    total_pages = len(doc)
+    if total_pages == 0 or not entries:
+        return entries
+
+    # Pre-normalize page texts once (skipping images, fast C text extraction)
+    page_texts: List[str] = []
+    for p_idx in range(total_pages):
+        try:
+            raw = doc[p_idx].get_text("text")
+            page_texts.append(re.sub(r'\s+', ' ', raw).lower())
+        except Exception:
+            page_texts.append("")
+
+    # Skip front TOC pages (first ~12 pages) when searching for body chapters if possible
+    min_body_idx = min(2, total_pages - 1)
+    repaired: List[Tuple] = []
+    search_start = min_body_idx
+
+    for lvl, title, orig_p, orig_printed in entries:
+        norm_title = re.sub(r'\s+', ' ', title).strip().lower()
+        # Strip leading chapter numbers like "1.2 " for cleaner matching
+        core_title = re.sub(r'^(?:kapitel\s+)?[0-9ivxlcdm]+(?:[\.\-][0-9]+)*\.?\s+', '', norm_title).strip()
+        needle = (core_title if len(core_title) >= 6 else norm_title)[:45].strip()
+
+        found_p = None
+        if len(needle) >= 5:
+            # 1. Monotonic forward scan from previous chapter's page
+            for p_idx in range(search_start, total_pages):
+                if needle in page_texts[p_idx]:
+                    # Avoid matching the printed TOC page itself if a later occurrence exists
+                    if p_idx < min(15, total_pages) and p_idx + 1 < total_pages:
+                        later = next((q for q in range(max(p_idx + 1, 10), total_pages) if needle in page_texts[q]), None)
+                        if later is not None:
+                            found_p = later + 1
+                            search_start = later
+                            break
+                    found_p = p_idx + 1
+                    search_start = p_idx
+                    break
+
+        final_p = found_p if found_p is not None else orig_p
+        repaired.append((lvl, title, final_p, final_p))
+
+    return repaired
+
+
+def extract_pdf_toc(file_path: str, force_rescan: bool = False) -> List[Tuple]:
     """Extracts chapter titles, nesting levels, and destination page numbers from PDF.
-    1. First attempts reading electronic bookmarks (doc.get_toc()).
-       Filters out dummy/garbage bookmarks (e.g. image filenames like '148.jpg', '0.pdf').
-    2. If no valid electronic bookmarks exist, automatically parses the printed Table of Contents.
-    Results are cached in memory for zero-lag subsequent lookups.
+    1. Checks persistent DB override and in-memory cache unless force_rescan=True.
+    2. Reads electronic bookmarks (doc.get_toc()), rejecting dummy or broken (all-page-1) sets.
+    3. On force_rescan or broken bookmarks, parses printed TOC and/or repairs page numbers via title scan.
     Returns list of (level, chapter_title, target_page_1_indexed, printed_page_number_optional).
     """
     if not os.path.exists(file_path):
         return []
 
     norm_path = os.path.abspath(file_path)
-    if norm_path in _TOC_CACHE:
-        return _TOC_CACHE[norm_path]
+    if not force_rescan:
+        if norm_path in _TOC_CACHE:
+            return _TOC_CACHE[norm_path]
+        try:
+            from core.library_db import get_book_toc_override
+            override = get_book_toc_override(file_path)
+            if override:
+                _TOC_CACHE[norm_path] = override
+                return override
+        except Exception:
+            pass
 
     results: List[Tuple] = []
     try:
@@ -1083,6 +1151,7 @@ def extract_pdf_toc(file_path: str) -> List[Tuple]:
                 if len(valid_toc) < 3 or (len(valid_toc) / len(raw_toc)) < 0.35:
                     valid_toc = []
 
+            parsed_electronic: List[Tuple] = []
             if valid_toc:
                 for item in valid_toc:
                     try:
@@ -1091,18 +1160,36 @@ def extract_pdf_toc(file_path: str) -> List[Tuple]:
                         p = int(item[2])
                         if t and p > 0:
                             t = re.sub(r'[\r\n\t]+', ' ', t).strip()
-                            results.append((lvl, t, p, p))
+                            parsed_electronic.append((lvl, t, p, p))
                     except Exception:
                         continue
+
+            electronic_broken = _is_toc_pages_broken(parsed_electronic)
+
+            if not force_rescan and parsed_electronic and not electronic_broken:
+                results = parsed_electronic
             else:
-                # Fallback to intelligent printed TOC parsing (with OCR for pure image scans)
-                results = _extract_printed_toc(doc)
+                # Try printed TOC first
+                printed = _extract_printed_toc(doc)
+                if printed and len(printed) >= 3 and not _is_toc_pages_broken(printed):
+                    results = printed
+                elif parsed_electronic:
+                    # Keep good bookmark titles and resolve their real page numbers by scanning the PDF
+                    results = _repair_toc_pages_by_title_scan(doc, parsed_electronic)
+                else:
+                    results = printed or parsed_electronic
 
             doc.close()
     except Exception:
         pass
 
     _TOC_CACHE[norm_path] = results
+    if force_rescan and results:
+        try:
+            from core.library_db import save_book_toc_override
+            save_book_toc_override(file_path, results)
+        except Exception:
+            pass
     return results
 
 

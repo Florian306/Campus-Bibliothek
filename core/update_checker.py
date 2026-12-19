@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.error_handler import humanize_error
 
 GITHUB_REPO = "Florian306/Campus-Bibliothek"
-CURRENT_VERSION = "2.7.23"
+CURRENT_VERSION = "2.7.24"
 
 FALLBACK_CHANGELOG: List[Dict[str, str]] = [
+    {
+        "version": "2.7.24",
+        "date": "Aktuell",
+        "title": "Neu: Inhaltsverzeichnis neu scannen & fehlerhafte Seitenzahlen reparieren",
+        "notes": "• Erkennt defekte PDF-Lesezeichen (z. B. alle Kapitel auf S. 1) automatisch und ermittelt echte Seitenzahlen per gedrucktem TOC oder Titel-Scan\n• Neuer '🔄 Neu scannen'-Button im Quick-Look mit dauerhafter Speicherung in SQLite (gilt automatisch auch für PDF-Reader & Seiten-Extrahieren)",
+    },
     {
         "version": "2.7.23",
         "date": "Aktuell",

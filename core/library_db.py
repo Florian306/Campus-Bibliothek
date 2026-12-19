@@ -426,6 +426,17 @@ def init_library_schema() -> None:
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_study_folders_parent ON study_folders(parent_id);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_study_folder_items_fid ON study_folder_items(folder_id);")
 
+        # Persistent repaired TOC overrides per PDF file
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS book_toc_overrides (
+                file_path TEXT PRIMARY KEY,
+                toc_json TEXT NOT NULL,
+                updated_at REAL NOT NULL
+            );
+            """
+        )
+
         # Auto-classify study guides / scripts (skip manually classified rows)
         try:
             cursor.execute(
@@ -3323,6 +3334,44 @@ def get_study_folder_book_map() -> Dict[str, int]:
     cur = conn.cursor()
     cur.execute("SELECT book_id, folder_id FROM study_folder_items;")
     return {r["book_id"]: r["folder_id"] for r in cur.fetchall()}
+
+
+# --- Persistent Repaired TOC Overrides ---
+
+def save_book_toc_override(file_path: str, toc_items: List[Tuple]) -> None:
+    """Stores a repaired TOC list for a PDF path so Quick-Look, Reader, and Extract reuse it."""
+    import json
+    norm_path = os.path.abspath(file_path).lower()
+    payload = json.dumps([list(x) for x in toc_items], ensure_ascii=False)
+    with _db_write_lock:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            """
+            INSERT INTO book_toc_overrides (file_path, toc_json, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(file_path) DO UPDATE SET toc_json = excluded.toc_json, updated_at = excluded.updated_at;
+            """,
+            (norm_path, payload, time.time()),
+        )
+        conn.commit()
+
+
+def get_book_toc_override(file_path: str) -> Optional[List[Tuple]]:
+    """Loads a previously repaired TOC list for a PDF path, or None if not overridden."""
+    import json
+    norm_path = os.path.abspath(file_path).lower()
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT toc_json FROM book_toc_overrides WHERE file_path = ?;", (norm_path,))
+        row = cur.fetchone()
+        if not row or not row["toc_json"]:
+            return None
+        raw = json.loads(row["toc_json"])
+        return [tuple(x) for x in raw if isinstance(x, (list, tuple)) and len(x) >= 3]
+    except Exception:
+        return None
 
 
 
